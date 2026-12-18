@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     database_url: str = "postgresql+psycopg://vedic_app:CHANGE_ME@localhost:5432/vedic_platform"
     redis_url: str = "redis://localhost:6379/0"
+    db_pool_size: int = 5          # per process; total = pool x gunicorn workers must stay under the DB connection limit
+    db_max_overflow: int = 5
 
     gemini_api_key: str = ""
     embedding_model: str = "gemini-embedding-001"

@@ -6,7 +6,19 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import get_settings
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+def _make_engine():
+    s = get_settings()
+    kw: dict = {"pool_pre_ping": True}
+    if not s.database_url.startswith("sqlite"):
+        # Hosted Postgres (e.g. Supabase) caps connections: keep the pool small per process.
+        kw.update(pool_size=s.db_pool_size, max_overflow=s.db_max_overflow, pool_recycle=1800)
+        if ":6543/" in s.database_url:
+            # Supabase transaction pooler (pgbouncer): server-side prepared statements are not supported.
+            kw["connect_args"] = {"prepare_threshold": None}
+    return create_engine(s.database_url, **kw)
+
+
+engine = _make_engine()
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

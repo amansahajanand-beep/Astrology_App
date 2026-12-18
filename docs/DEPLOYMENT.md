@@ -33,6 +33,22 @@ SQL
 ```
 Redis: set `requirepass` in `/etc/redis/redis.conf`, keep `bind 127.0.0.1`, then `systemctl restart redis-server`.
 
+## 2b. Using Supabase instead of self-hosted PostgreSQL  [LOCAL or VPS]
+Supabase gives you PostgreSQL with pgvector, so you can skip section 2 and the local database setup.
+1. Create a project (pick the region closest to your VPS). Database, Extensions: enable **vector**.
+2. Dashboard, **Connect**, copy the **Session pooler** string (port 5432). Put it in `backend/.env` as
+   `DATABASE_URL=postgresql+psycopg://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require`
+   (URL-encode special characters in the password). Do not paste the password anywhere except that file.
+3. `alembic upgrade head` as usual. Migration `0012` turns on **row level security** for every table.
+   This matters: Supabase publishes the `public` schema over its REST API to anyone holding the project's public anon key,
+   and a table without RLS is open to them. The app connects as the database owner, which bypasses RLS, so it is unaffected.
+   After any later migration that adds tables, run `python scripts_cli.py enable-rls` (prints any table still unprotected; exit code 1 if so).
+4. Also in the dashboard: Settings, API: **do not use or ship the service_role key anywhere in this app**; it is not needed.
+   Turn on backups (Pro plan has daily backups and point-in-time recovery; the free plan does not, so keep running `deploy/backup/backup.sh` against the pooler/direct URL).
+5. Connection limits: each gunicorn worker keeps up to `DB_POOL_SIZE + DB_MAX_OVERFLOW` (default 10) connections. 4 workers + sweeper can reach ~50; check your plan's limit and lower the two settings if needed.
+6. The free plan pauses inactive projects: not acceptable for a billing system. Use a paid plan for anything with real users.
+Unverified: I have not run this app against Supabase yet.
+
 ## 3. Code and environment  [VPS, as root]
 ```bash
 # copy the repo to /srv/vedic (git clone of your private repo, or rsync from [LOCAL])

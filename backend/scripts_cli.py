@@ -73,6 +73,18 @@ def main() -> int:
             if not u:
                 print("No such user"); return 1
             u.role = "admin"; db.commit(); print(f"{u.email} is now admin"); return 0
+        if cmd == "enable-rls":
+            # Run after any migration that adds tables (Supabase exposes `public` over REST: no RLS = open to the anon key).
+            from sqlalchemy import text
+            if db.bind.dialect.name != "postgresql":
+                print("Not PostgreSQL: nothing to do"); return 0
+            db.execute(text("""DO $$ DECLARE r record; BEGIN
+              FOR r IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+                EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', r.tablename);
+              END LOOP; END $$;"""))
+            db.commit()
+            off = db.execute(text("select tablename from pg_tables where schemaname='public' and not rowsecurity")).all()
+            print("tables WITHOUT row level security:", [r[0] for r in off] or "none"); return 1 if off else 0
         if cmd == "seed-sources":
             print(f"Added {seed_sources(db)} source(s) (all unverified)"); return 0
         if cmd == "reconcile":
