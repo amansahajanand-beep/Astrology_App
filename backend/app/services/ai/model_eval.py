@@ -69,7 +69,7 @@ def _count(items) -> dict:
 
 def rating_sheet(rows: list[dict], seed: int = 0) -> tuple[str, dict]:
     """Blind CSV (model hidden, order shuffled) for human raters + the key to unblind afterwards."""
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # nosec B311 - reproducible shuffle for blind rating, not security
     order = list(range(len(rows)))
     rng.shuffle(order)
     key, buf = {}, io.StringIO()

@@ -1,0 +1,146 @@
+# Deployment guide: Ubuntu VPS, single domain
+
+Every command block is labelled **[LOCAL]** (your computer) or **[VPS]** (the server, over SSH).
+Nothing here has been run on a real server yet: treat the first deployment as a rehearsal on a staging VPS.
+Replace `YOUR_DOMAIN` everywhere. I do not know your domain, VPS provider, or credentials.
+
+Layout on the server: `/srv/vedic/{backend,frontend,deploy,backups}`, service user `vedic`.
+One domain: nginx sends `/api/*` (including the chat WebSocket) to FastAPI on 127.0.0.1:8000 and everything else to Next.js on 127.0.0.1:3000.
+
+## 0. What you need first
+- A VPS (Ubuntu 22.04/24.04, 2 vCPU / 4 GB RAM minimum for the app + Postgres + Redis) and a domain whose `A` record points to it.
+- Decisions that gate going live (not code): Swiss Ephemeris commercial licence, legal review (consumer law, wallet/RBI rules, GST, privacy), licensed knowledge sources, Gemini and Razorpay **live** keys, an OTP/SMS/email provider.
+
+## 1. Base server  [VPS, as root]
+```bash
+apt update && apt -y upgrade
+apt -y install nginx postgresql postgresql-contrib redis-server python3-venv python3-dev build-essential \
+               certbot python3-certbot-nginx ufw gnupg awscli curl git
+# Node 22+ for Next.js (use NodeSource or nvm; check `node -v`)
+adduser --system --group --home /srv/vedic vedic
+ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
+```
+pgvector: `apt -y install postgresql-16-pgvector` (match your PG major version). **Not yet tested against this app.**
+
+## 2. Database  [VPS]
+```bash
+sudo -u postgres psql <<'SQL'
+CREATE ROLE vedic_app LOGIN PASSWORD 'PUT_A_LONG_RANDOM_PASSWORD_HERE';
+CREATE DATABASE vedic_platform OWNER vedic_app;
+\c vedic_platform
+CREATE EXTENSION IF NOT EXISTS vector;
+SQL
+```
+Redis: set `requirepass` in `/etc/redis/redis.conf`, keep `bind 127.0.0.1`, then `systemctl restart redis-server`.
+
+## 3. Code and environment  [VPS, as root]
+```bash
+# copy the repo to /srv/vedic (git clone of your private repo, or rsync from [LOCAL])
+chown -R vedic:vedic /srv/vedic
+sudo -u vedic bash -c '
+  cd /srv/vedic/backend && python3 -m venv .venv &&
+  .venv/bin/pip install -r requirements.txt -r requirements-prod.txt'
+cp /srv/vedic/deploy/env.production.example /srv/vedic/backend/.env
+chmod 600 /srv/vedic/backend/.env && chown vedic:vedic /srv/vedic/backend/.env
+nano /srv/vedic/backend/.env      # fill every CHANGE_ME / empty value
+```
+The app **refuses to start** when `APP_ENV=production` and `JWT_SECRET` is weak, `CORS_ORIGINS` is not https, or `DATABASE_URL` still says `CHANGE_ME`.
+
+## 4. Migrate and seed  [VPS, as vedic]
+```bash
+cd /srv/vedic/backend
+.venv/bin/alembic upgrade head
+.venv/bin/python scripts_cli.py seed-sources
+.venv/bin/python scripts_cli.py seed-personas
+.venv/bin/python scripts_cli.py make-admin YOU@YOUR_DOMAIN   # after registering through the site
+.venv/bin/python scripts_cli.py check-models                  # verifies the Gemini model IDs/prices you configured
+```
+**The migrations have never run on PostgreSQL.** Do this on staging first and read any error. Watch the ledger trigger and the pgvector columns.
+
+## 5. Frontend build  [VPS, as vedic]
+```bash
+cd /srv/vedic/frontend
+npm ci
+NEXT_PUBLIC_API_URL=https://YOUR_DOMAIN/api/v1 npm run build   # the URL is baked in at build time
+```
+
+## 6. Services  [VPS, as root]
+```bash
+cp /srv/vedic/deploy/systemd/* /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now vedic-api vedic-web vedic-sweeper vedic-reconcile.timer
+systemctl status vedic-api vedic-web vedic-sweeper --no-pager
+```
+`vedic-sweeper` is **required for billing safety**: it ends and bills consultations whose browser vanished. Monitor `/api/v1/health/billing` (503 if it stops).
+
+## 7. nginx and HTTPS  [VPS, as root]
+```bash
+sed 's/YOUR_DOMAIN/yourreal.domain/g' /srv/vedic/deploy/nginx/vedic.conf > /etc/nginx/sites-available/vedic
+ln -s /etc/nginx/sites-available/vedic /etc/nginx/sites-enabled/vedic && rm -f /etc/nginx/sites-enabled/default
+# The 443 block needs the certificate first: temporarily comment out the 443 server block, then:
+certbot --nginx -d yourreal.domain --agree-tos -m YOUR_EMAIL --redirect
+nginx -t && systemctl reload nginx
+certbot renew --dry-run     # renewal is automatic via the certbot timer
+```
+
+## 8. Razorpay and Gemini  [dashboards]
+- Razorpay, Webhooks: URL `https://YOUR_DOMAIN/api/v1/payments/webhook/razorpay`, its **own secret** (`RAZORPAY_WEBHOOK_SECRET`), events `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`, `refund.failed`. Enable **auto-capture**. Test with **test keys** first.
+- After editing `.env`: `systemctl restart vedic-api vedic-sweeper`.
+
+## 9. Backups  [VPS]
+Create `/srv/vedic/backup.env` (chmod 600, owner `vedic`) containing:
+```text
+PGHOST=127.0.0.1
+PGDATABASE=vedic_platform
+PGUSER=vedic_app
+PGPASSWORD=...
+BACKUP_PASSPHRASE=...        # also keep it in your password manager: without it backups are unreadable
+KEEP_DAYS=14
+# S3_URI=s3://your-space/backups
+# S3_ENDPOINT=https://blr1.digitaloceanspaces.com     (needs `aws configure` for the vedic user)
+```
+Then:
+```bash
+chmod 600 /srv/vedic/backup.env && chown vedic:vedic /srv/vedic/backup.env
+systemctl enable --now vedic-backup.timer
+systemctl start vedic-backup.service
+ls -lh /srv/vedic/backups
+```
+**A backup that has not been restored is not a backup.** Run a restore test monthly and once before launch:
+```bash
+sudo -u vedic bash -c 'set -a; . /srv/vedic/backup.env; set +a; /srv/vedic/deploy/backup/restore-test.sh /srv/vedic/backups/vedic-STAMP.dump.gpg'
+```
+Keep copies **off the server** (Spaces/S3 in another region). Backups contain personal data: they are encrypted, and erased users remain in old backups until those expire (say so in your privacy policy).
+Also enable provider snapshots, and consider WAL archiving / point-in-time recovery once real money flows.
+
+## 10. Monitoring  [external + VPS]
+Use a free uptime service (UptimeRobot, Better Stack, ...) with email/SMS alerts:
+
+| URL | Healthy | Meaning when it fails |
+|---|---|---|
+| `https://YOUR_DOMAIN/api/v1/health` | 200 | process down |
+| `https://YOUR_DOMAIN/api/v1/health/db` | 200 | database unreachable |
+| `https://YOUR_DOMAIN/api/v1/health/billing` | 200 | sweeper stopped: consultations are not being settled |
+| `https://YOUR_DOMAIN/` | 200 | frontend down |
+
+Logs: `journalctl -u vedic-api -f` (JSON lines with `request_id` when `LOG_JSON=true`) and `/var/log/nginx/vedic.access.log`.
+Daily: `journalctl -u vedic-reconcile` shows the reconciliation result; a non-zero exit means a ledger or payment mismatch to investigate the same day.
+Also watch: disk space, Postgres connections, Gemini spend (Admin, AI costs, plus Google billing alerts), and the Razorpay dashboard.
+
+## 11. Updating  [VPS]
+```bash
+cd /srv/vedic && git pull        # or rsync from [LOCAL]
+sudo -u vedic bash -c 'cd backend && .venv/bin/pip install -r requirements.txt -r requirements-prod.txt && .venv/bin/alembic upgrade head'
+sudo -u vedic bash -c 'cd frontend && npm ci && NEXT_PUBLIC_API_URL=https://YOUR_DOMAIN/api/v1 npm run build'
+systemctl restart vedic-api vedic-sweeper vedic-web
+```
+Take a backup before every migration. Chat sockets drop on restart; the client reconnects and billing continues server-side.
+
+## Known gaps (do not ignore)
+- **Nothing here has been run on a server.** Expect small fixes on the first real deploy.
+- No Content-Security-Policy on the web app (needs a nonce-based policy tested with Razorpay Checkout).
+- Rate limits are per IP. Behind a shared NAT (offices, mobile carriers) many users share one IP. Tune `RATE_LIMIT_*` after real traffic.
+- Redis is used only for shared rate limits and is untested; without it each worker limits separately.
+- No automatic failover: one VPS, one Postgres. Plan for downtime during provider incidents.
+- Staff accounts have no 2FA.
+- Logs and backups are not shipped off-box unless you set that up.

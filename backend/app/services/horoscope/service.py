@@ -142,7 +142,8 @@ def build_report(db: Session, kind: str, p: BirthProfile, partner: BirthProfile 
                                      "end": as_utc(r.end_utc).isoformat()} for r in periods],
                     transits_now=transits.gochar(chart, now))
     elif kind == "matching":
-        assert partner is not None
+        if partner is None:  # callers validate this first; never rely on assert (stripped under -O)
+            raise ValueError("matching needs a partner profile")
         base.update(partner_profile=_profile_block(partner), matching=match(db, p, partner))
     else:
         events = transits.ingress_events(now, 365)

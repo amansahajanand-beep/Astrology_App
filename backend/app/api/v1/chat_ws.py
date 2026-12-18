@@ -9,7 +9,7 @@ import asyncio
 import uuid
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, WebSocketException
 from fastapi.concurrency import iterate_in_threadpool, run_in_threadpool
 
 from app.core.config import get_settings
@@ -27,7 +27,15 @@ def _state(s: billing.Snapshot) -> dict:
             "free_seconds": s.free_seconds}
 
 
-@router.websocket("/chat/ws/{consultation_id}")
+def require_allowed_origin(ws: WebSocket) -> None:
+    """Browsers always send Origin on WebSocket handshakes: refuse other sites (defence in depth; auth is
+    first-frame token, not cookies). Runs first so nothing else is resolved for a rejected handshake."""
+    origin = ws.headers.get("origin")
+    if origin and origin not in get_settings().cors_origin_list:
+        raise WebSocketException(code=4403)
+
+
+@router.websocket("/chat/ws/{consultation_id}", dependencies=[Depends(require_allowed_origin)])
 async def chat_ws(ws: WebSocket, consultation_id: uuid.UUID, db=Depends(get_db), factory=Depends(get_session_factory),
                   llm=Depends(get_llm)):
     await ws.accept()

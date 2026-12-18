@@ -23,6 +23,8 @@ class RegisterIn(BaseModel):
     phone: str | None = None
     password: str = Field(min_length=8, max_length=128)
     referral_code: str | None = Field(default=None, max_length=12)
+    accepted_terms: bool = False
+    accepted_ai_disclosure: bool = False
 
     _phone = field_validator("phone")(validate_phone)
 
@@ -30,6 +32,8 @@ class RegisterIn(BaseModel):
     def need_contact(self):
         if not self.email and not self.phone:
             raise ValueError("email or phone is required")
+        if not (self.accepted_terms and self.accepted_ai_disclosure):
+            raise ValueError("You must accept the terms/privacy policy and the AI disclosure")
         return self
 
 

@@ -79,3 +79,18 @@ class BirthProfile(Base):
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+
+
+class ConsentRecord(Base):
+    """Append-only record of what a user agreed to, which text version, and when (DPDP-style evidence).
+    Withdrawing consent adds a new row with granted=False; rows are never edited."""
+    __tablename__ = "consent_records"
+    __table_args__ = (Index("ix_consent_user_purpose", "user_id", "purpose", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    purpose: Mapped[str] = mapped_column(String(40))  # terms | privacy | ai_disclosure | birth_data | marketing
+    version: Mapped[str] = mapped_column(String(20))
+    granted: Mapped[bool] = mapped_column(Boolean)
+    ip_address: Mapped[str | None] = mapped_column(String(45))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())

@@ -43,7 +43,8 @@ def test_profile_edit_creates_new_chart(client, auth):
 def test_access_control(client, auth):
     pid = _pid(client, auth)
     other = client.post("/api/v1/auth/register", json={
-        "full_name": "X", "email": "o@example.com", "password": "password123"}).json()
+        "full_name": "X", "email": "o@example.com", "password": "password123",
+        "accepted_terms": True, "accepted_ai_disclosure": True}).json()
     h2 = {"Authorization": f"Bearer {other['access_token']}"}
     assert client.get(f"{K}/{pid}", headers=h2).status_code == 404
     assert client.get(f"{K}/{pid}/dasha", headers=h2).status_code == 404

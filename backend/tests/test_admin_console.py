@@ -16,7 +16,7 @@ A = "/api/v1/admin"
 
 def staff(client, role, email=None):
     email = email or f"{role}-{uuid.uuid4().hex[:6]}@example.com"
-    r = client.post("/api/v1/auth/register", json={"full_name": role.title(), "email": email, "password": "staffpass123"})
+    r = client.post("/api/v1/auth/register", json={"full_name": role.title(), "email": email, "password": "staffpass123", "accepted_terms": True, "accepted_ai_disclosure": True})
     with client.Session() as s:
         u = s.scalar(select(User).where(User.email == email))
         u.role = role

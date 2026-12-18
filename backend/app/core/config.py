@@ -51,6 +51,15 @@ class Settings(BaseSettings):
     otp_max_attempts: int = 5
     otp_max_per_hour: int = 5
 
+    # Hardening (Phase 12)
+    docs_enabled: bool = True              # forced off in production unless DOCS_ENABLED=true is set explicitly
+    rate_limit_enabled: bool = True
+    rate_limit_global_per_minute: int = 600  # per client IP, all endpoints except webhooks/health
+    max_body_bytes: int = 1_000_000          # 1 MB for normal API calls
+    max_upload_bytes: int = 25_000_000       # admin knowledge uploads
+    log_json: bool = False
+    consent_version: str = "2026-01"         # bump when the terms / privacy text changes
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
@@ -61,4 +70,10 @@ def get_settings() -> Settings:
     s = Settings()
     if s.app_env == "production" and (s.jwt_secret.startswith("dev-only") or len(s.jwt_secret) < 32):
         raise RuntimeError("JWT_SECRET must be set to a strong random value in production")
+    if s.app_env == "production":
+        bad = [o for o in s.cors_origin_list if not o.startswith("https://")]
+        if bad or not s.cors_origin_list:
+            raise RuntimeError("CORS_ORIGINS must be a list of https:// origins in production")
+        if "CHANGE_ME" in s.database_url:
+            raise RuntimeError("DATABASE_URL still contains the CHANGE_ME placeholder")
     return s

@@ -98,12 +98,14 @@ def _pg_where(language, tradition) -> tuple[str, dict]:
 def _vector_candidates(db: Session, qvec: list[float], provider: EmbeddingProvider, language, tradition) -> list[uuid.UUID]:
     if db.bind.dialect.name == "postgresql":
         w, p = _pg_where(language, tradition)
-        rows = db.execute(text(f"""
+        # {w} comes from _pg_where(): constant fragments only; every value is a bound parameter.
+        sql = f"""
             SELECT e.chunk_id FROM knowledge_embeddings e
             JOIN knowledge_chunks c ON c.id = e.chunk_id AND e.chunk_version = c.version
             JOIN knowledge_sources s ON s.id = c.source_id
             WHERE e.model=:m AND e.dimensions=:d AND {w}
-            ORDER BY e.embedding <=> CAST(:q AS vector) LIMIT :n"""),
+            ORDER BY e.embedding <=> CAST(:q AS vector) LIMIT :n"""  # nosec B608
+        rows = db.execute(text(sql),
             {"m": provider.model, "d": provider.dim, "q": "[" + ",".join(map(str, qvec)) + "]", "n": CANDIDATES, **p})
         return [r[0] for r in rows]
     q = (select(KnowledgeEmbedding.chunk_id, KnowledgeEmbedding.embedding)
@@ -123,10 +125,11 @@ def _keyword_candidates(db: Session, query: str, language, tradition) -> list[uu
     if db.bind.dialect.name == "postgresql":
         w, p = _pg_where(language, tradition)
         doc = "to_tsvector('english', c.text || ' ' || coalesce(c.interpretation, ''))"
-        rows = db.execute(text(f"""
+        sql = f"""
             SELECT c.id FROM knowledge_chunks c JOIN knowledge_sources s ON s.id = c.source_id
             WHERE {w} AND {doc} @@ to_tsquery('english', :tsq)
-            ORDER BY ts_rank_cd({doc}, to_tsquery('english', :tsq)) DESC LIMIT :n"""),
+            ORDER BY ts_rank_cd({doc}, to_tsquery('english', :tsq)) DESC LIMIT :n"""  # nosec B608
+        rows = db.execute(text(sql),
             {"tsq": " | ".join(toks), "n": CANDIDATES, **p})  # tokens are \w-only: safe in tsquery
         return [r[0] for r in rows]
     rows = db.execute(select(KnowledgeChunk.id, KnowledgeChunk.text, KnowledgeChunk.interpretation)

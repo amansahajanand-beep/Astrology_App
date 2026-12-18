@@ -1,0 +1,9 @@
+[Unit]
+Description=Vedic AI PostgreSQL backup
+
+[Service]
+Type=oneshot
+User=vedic
+Group=vedic
+EnvironmentFile=/srv/vedic/backup.env
+ExecStart=/srv/vedic/deploy/backup/backup.sh

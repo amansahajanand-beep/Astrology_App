@@ -8,6 +8,19 @@ from app.core.database import Base, get_db
 from app.main import app
 
 
+@pytest.fixture(autouse=True)
+def _rate_limits_off():
+    """Rate limiting is tested explicitly in test_hardening.py; everywhere else it would only add flakiness."""
+    from app.core import ratelimit
+    from app.core.config import get_settings
+    s = get_settings()
+    old = s.rate_limit_enabled
+    s.rate_limit_enabled = False
+    ratelimit.get_backend().reset()
+    yield
+    s.rate_limit_enabled = old
+
+
 @pytest.fixture
 def client(monkeypatch):
     """App wired to a throwaway in-memory SQLite DB; OTP codes captured in client.otps."""
@@ -30,7 +43,8 @@ def client(monkeypatch):
     app.dependency_overrides.clear()
 
 
-USER = {"full_name": "Asha Rao", "email": "asha@example.com", "phone": "+919876543210", "password": "s3cretpass!"}
+USER = {"full_name": "Asha Rao", "email": "asha@example.com", "phone": "+919876543210", "password": "s3cretpass!",
+        "accepted_terms": True, "accepted_ai_disclosure": True}
 PROFILE = {"name": "Asha", "date_of_birth": "1990-05-15", "time_of_birth": "10:30:00",
            "place_name": "Pune, India", "latitude": 18.5204, "longitude": 73.8567, "timezone": "Asia/Kolkata"}
 
@@ -47,7 +61,8 @@ def admin(client):
     from sqlalchemy import select
     from app.models import User
     r = client.post("/api/v1/auth/register", json={"full_name": "Admin", "email": "admin@example.com",
-                                                    "password": "adminpass123"})
+                                                    "password": "adminpass123", "accepted_terms": True,
+                                                    "accepted_ai_disclosure": True})
     with client.Session() as s:
         u = s.scalar(select(User).where(User.email == "admin@example.com"))
         u.role = "admin"

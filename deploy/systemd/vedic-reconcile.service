@@ -1,0 +1,11 @@
+[Unit]
+Description=Vedic AI payment/ledger reconciliation (exit code 1 = mismatch found)
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+User=vedic
+Group=vedic
+WorkingDirectory=/srv/vedic/backend
+EnvironmentFile=/srv/vedic/backend/.env
+ExecStart=/srv/vedic/backend/.venv/bin/python scripts_cli.py reconcile

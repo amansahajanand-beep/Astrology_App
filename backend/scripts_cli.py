@@ -44,8 +44,29 @@ def eval_models(db) -> int:
     return 0
 
 
+def sweep_loop(every: int = 15) -> int:
+    """Long-running billing sweeper (run under systemd with Restart=always). A fresh DB session each pass,
+    so one failure never wedges the loop; /api/v1/health/billing turns unhealthy if this stops."""
+    import logging, time
+    from app.core.middleware import configure_logging
+    from app.services.consultation.billing import sweep
+    configure_logging()
+    log = logging.getLogger("sweeper")
+    while True:
+        try:
+            with SessionLocal() as db:
+                res = sweep(db)
+            if res["checked"]:
+                log.info("sweep %s", res)
+        except Exception:  # noqa: BLE001
+            log.exception("sweep failed; retrying")
+        time.sleep(every)
+
+
 def main() -> int:
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "sweep-loop":
+        return sweep_loop(int(sys.argv[2]) if len(sys.argv) > 2 else 15)
     with SessionLocal() as db:
         if cmd == "make-admin" and len(sys.argv) == 3:
             u = db.scalar(select(User).where(User.email == sys.argv[2].lower()))

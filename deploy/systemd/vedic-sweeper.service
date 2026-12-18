@@ -1,0 +1,15 @@
+[Unit]
+Description=Vedic AI billing sweeper (settles and ends consultations whose client disconnected)
+After=network.target postgresql.service
+
+[Service]
+User=vedic
+Group=vedic
+WorkingDirectory=/srv/vedic/backend
+EnvironmentFile=/srv/vedic/backend/.env
+ExecStart=/srv/vedic/backend/.venv/bin/python scripts_cli.py sweep-loop 15
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

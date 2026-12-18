@@ -1,0 +1,23 @@
+[Unit]
+Description=Vedic AI platform API (gunicorn + uvicorn workers)
+After=network.target postgresql.service redis-server.service
+Wants=postgresql.service
+
+[Service]
+User=vedic
+Group=vedic
+WorkingDirectory=/srv/vedic/backend
+EnvironmentFile=/srv/vedic/backend/.env
+ExecStart=/srv/vedic/backend/.venv/bin/gunicorn -c /srv/vedic/deploy/gunicorn.conf.py app.main:app
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=3
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/vedic/backend
+
+[Install]
+WantedBy=multi-user.target

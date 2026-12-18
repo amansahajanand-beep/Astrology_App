@@ -18,6 +18,7 @@ const NAV = [
   { href: "/profiles", label: "Birth profiles" },
   { href: "/consultations", label: "History" },
   { href: "/wallet", label: "Wallet" },
+  { href: "/account", label: "Account" },
 ];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {

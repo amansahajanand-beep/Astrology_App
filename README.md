@@ -131,3 +131,26 @@ Create the first admin with `python scripts_cli.py make-admin EMAIL`; admins ass
 
 Verified: backend permission matrix and flows in `tests/test_admin_console.py`; a headless-Chrome click-through of all four roles against the harness (fake Gemini/Razorpay, SQLite).
 Not built: persona creation UI (API exists), admin UI for promotions/referrals/consent records, refund UI for reports, rate limiting on admin endpoints, 2FA for staff accounts, per-chunk edit UI. `GET /admin/analytics/ai` aggregates reply tiers in Python (fine at MVP scale, move to SQL later).
+
+## Phase 12 - hardening, deployment, monitoring, backups
+
+**Security controls added** (all covered by `backend/tests/test_hardening.py`)
+- Rate limits: global per-IP (600/min, webhooks and health exempt) plus tighter limits on register, login, refresh, OTP, password reset, export and account deletion. In-memory per process; shared across workers when Redis is reachable in production (`app/core/ratelimit.py`).
+- Security headers, request IDs (also written to the access log), request-size caps (1 MB; 25 MB for knowledge uploads), `/docs` off in production, stricter CORS methods/headers, WebSocket Origin check.
+- Production start-up refuses weak `JWT_SECRET`, non-https `CORS_ORIGINS`, or a `CHANGE_ME` database URL.
+- Consent records (append-only, versioned), required at signup and recorded; user-facing **/account** page: consents, JSON data export, account deletion.
+- Account deletion scrubs identity, birth data, charts, chat content, feedback and report contents; the wallet ledger, payments and billing figures are kept without identity. Blocked while a consultation is live or the wallet holds money. Needs legal review of retention periods.
+- An automated sweep proves every non-public API route refuses anonymous callers.
+
+**Scans run**: `bandit` (no medium/high findings; two false positives on constant SQL fragments are annotated), `pip-audit` (none known), `npm audit --omit=dev` (none). Re-run before every release.
+
+**Deployment**: `docs/DEPLOYMENT.md` (step by step, LOCAL vs VPS labelled), `deploy/` (nginx, gunicorn, systemd units incl. billing sweeper and daily reconciliation, encrypted nightly backup and a restore test). **None of it has been run on a server.**
+
+**Monitoring**: `/api/v1/health`, `/health/db`, and `/health/billing` (503 if a live consultation has gone unsettled for 90 s, i.e. the sweeper died). Point an uptime monitor at all three.
+
+**Load test**: `scripts/loadtest.py` (staging only). A smoke run on a laptop with SQLite: 10 users, 0 errors, steady-state p95 about 320 ms; 40 users produced "database is locked" 500s, which is SQLite's single writer, not evidence about PostgreSQL. **No real capacity number exists yet**; run it against a Postgres staging box that matches the VPS, and include the AI path (needs a Gemini key and a budget).
+
+**Not done / open**
+- Everything flagged in earlier phases: never run on PostgreSQL/pgvector/Redis, no Gemini or Razorpay calls, no licensed knowledge content, no OTP provider.
+- No CSP on the web app, no staff 2FA, no WAF, no off-box log shipping, single-server (no failover).
+- Penetration testing by a qualified third party, and legal/tax review, are still required before taking real money.

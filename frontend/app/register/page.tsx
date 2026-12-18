@@ -21,7 +21,7 @@ export default function RegisterPage() {
     setBusy(true); setError(null);
     try {
       await register({
-        full_name: f.full_name.trim(), password: f.password,
+        full_name: f.full_name.trim(), password: f.password, accepted_terms: true, accepted_ai_disclosure: true,
         ...(f.email.trim() && { email: f.email.trim() }), ...(f.phone.trim() && { phone: f.phone.trim() }),
         ...(f.referral_code.trim() && { referral_code: f.referral_code.trim() }),
       });
