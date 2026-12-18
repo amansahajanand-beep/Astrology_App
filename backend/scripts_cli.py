@@ -2,6 +2,7 @@
   python scripts_cli.py make-admin user@example.com
   python scripts_cli.py seed-sources
   python scripts_cli.py seed-personas
+  python scripts_cli.py reconcile        (daily + after incidents: settles missed payments, checks the ledger)
   python scripts_cli.py sweep            (run every ~30s from cron/systemd: ends idle/exhausted consultations)
   python scripts_cli.py eval-models      (needs GEMINI_API_KEY; compares the default and escalation routes)
 """
@@ -53,6 +54,12 @@ def main() -> int:
             u.role = "admin"; db.commit(); print(f"{u.email} is now admin"); return 0
         if cmd == "seed-sources":
             print(f"Added {seed_sources(db)} source(s) (all unverified)"); return 0
+        if cmd == "reconcile":
+            import json
+            from app.services.payments.gateway import get_gateway
+            from app.services.payments.service import reconcile
+            rep = reconcile(db, get_gateway()); print(json.dumps(rep, indent=1))
+            return 1 if rep["ledger_mismatches"] or rep["amount_mismatch"] or rep["refunds_unresolved"] else 0
         if cmd == "sweep":
             from app.services.consultation.billing import sweep
             print(sweep(db)); return 0

@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     min_start_seconds: int = 60
     tick_seconds: int = 5
 
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+    razorpay_webhook_secret: str = ""
+    recharge_min_paise: int = 5000
+    recharge_max_paise: int = 1_000_000
+
     jwt_secret: str = "dev-only-insecure-secret-change-me-0123456789"
     access_token_minutes: int = 15
     refresh_token_days: int = 30

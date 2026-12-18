@@ -69,3 +69,14 @@ Prices are integer paise per minute; avatars are monograms/illustrations, never 
 - API: `/consultations` (start, history, detail, `/messages` SSE, `/end`, `/rating`), `/wallet`, `/wallet/transactions`,
   WebSocket `/chat/ws/{id}` (auth in first frame; server `tick` events carry the authoritative remaining time),
   `/admin/wallet/adjust`.
+
+## Phase 9: Razorpay
+- `POST /payments/orders` (server-set amount, ₹50–₹10,000 default) -> Razorpay Checkout -> `POST /payments/verify`
+  (HMAC of the STORED order id + payment id, then server-side fetch of status/amount). Webhook: `POST /payments/webhook/razorpay`
+  (raw-body HMAC with the separate webhook secret, de-duplicated on `X-Razorpay-Event-Id`, returns 500 on failure so Razorpay retries).
+  All three paths and reconciliation credit through one idempotent function (ledger key `rzp:pay:<payment_id>`).
+- Refunds (admin): wallet is debited first, then Razorpay is called; a definite rejection reverses the debit; an unknown outcome
+  is resolved by `reconcile`. Only unspent wallet balance can be refunded.
+- `python scripts_cli.py reconcile` (daily): settles paid-but-uncredited orders, resolves stuck refunds, verifies every wallet
+  balance equals its ledger sum. Dashboard setup: enable auto-capture; webhook events `payment.captured`, `order.paid`,
+  `payment.failed`, `refund.processed`, `refund.failed`; webhook URL `https://<domain>/api/v1/payments/webhook/razorpay`.

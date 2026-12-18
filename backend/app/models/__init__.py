@@ -7,3 +7,4 @@ from app.models.ai import ModelRoute, PromptTemplate  # noqa: F401
 from app.models.persona import Astrologer, AstrologerPrompt, PersonaSettings  # noqa: F401
 from app.models.billing import Wallet, WalletTransaction  # noqa: F401
 from app.models.consultation import ChatMessage, ChatSummary, Consultation, Rating  # noqa: F401
+from app.models.payments import Payment, Refund, WebhookEvent  # noqa: F401
