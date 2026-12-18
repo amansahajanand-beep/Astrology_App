@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     gemini_escalation_price_out: float = 0.0
     escalation_score_threshold: int = 4
 
+    free_trial_seconds: int = 60
+    low_balance_warn_seconds: int = 120
+    idle_timeout_seconds: int = 300
+    min_start_seconds: int = 60
+    tick_seconds: int = 5
+
     jwt_secret: str = "dev-only-insecure-secret-change-me-0123456789"
     access_token_minutes: int = 15
     refresh_token_days: int = 30

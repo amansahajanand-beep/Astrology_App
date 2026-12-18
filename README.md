@@ -59,3 +59,13 @@ Public: `GET /astrologers`, `GET /astrologers/{slug}` (never exposes prompts/set
 Admin: `/admin/astrologers` CRUD, prompt versions/activate, price changes audited. `python scripts_cli.py seed-personas` adds the five
 launch personas. Persona text is rejected if it claims to be human or pressures payment. Frontend: `/astrologers` page.
 Prices are integer paise per minute; avatars are monograms/illustrations, never human photos.
+
+## Phase 8: consultations, wallet, billing
+- Wallet + append-only ledger (`wallet_transactions`, idempotency key per entry, conditional UPDATE so the balance cannot go
+  negative; Postgres trigger forbids UPDATE/DELETE). New users get a one-time free pool (`FREE_TRIAL_SECONDS`, default 60).
+- Billing is server-side: clock starts at the first delivered AI reply, pauses while an AI turn is in flight, failed turns are
+  never billed, whole seconds, cumulative `ceil(paid_s * rate / 60)` paise. Low-balance warning at 120 s left; auto-end at 0;
+  idle end after 300 s; `python scripts_cli.py sweep` (run every ~15 s) settles disconnected users.
+- API: `/consultations` (start, history, detail, `/messages` SSE, `/end`, `/rating`), `/wallet`, `/wallet/transactions`,
+  WebSocket `/chat/ws/{id}` (auth in first frame; server `tick` events carry the authoritative remaining time),
+  `/admin/wallet/adjust`.

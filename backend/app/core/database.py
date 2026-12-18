@@ -17,3 +17,8 @@ class Base(DeclarativeBase):
 def get_db() -> Iterator[Session]:
     with SessionLocal() as session:
         yield session
+
+
+def get_session_factory():
+    """Dependency for code that needs its own short-lived sessions (WebSocket ticker). Overridable in tests."""
+    return SessionLocal

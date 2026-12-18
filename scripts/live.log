@@ -1,0 +1,6 @@
+INFO:     Started server process [13256]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51099 - "GET /api/v1/astrologers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51101 - "GET /api/v1/astrologers HTTP/1.1" 200 OK

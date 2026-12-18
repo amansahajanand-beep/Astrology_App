@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.models import OtpVerification, User, UserSession
 from app.schemas.auth import PHONE_RE, RegisterIn, TokenOut
 from app.services.notifications import send_otp
+from app.services.wallet.service import get_wallet
 
 _DUMMY_HASH = security.hash_password("dummy-password-for-timing")
 
@@ -77,6 +78,7 @@ def register(db: Session, data: RegisterIn) -> User:
     except IntegrityError:
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email or phone already exists")
+    get_wallet(db, user.id)  # creates the wallet and grants the one-time free trial
     return user
 
 
