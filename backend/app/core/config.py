@@ -19,6 +19,14 @@ class Settings(BaseSettings):
     embedding_dim: int = 768
     embedding_price_per_million: float = 0.15
 
+    gemini_model_default: str = "gemini-3.1-flash-lite-preview"
+    gemini_default_price_in: float = 0.25
+    gemini_default_price_out: float = 1.50
+    gemini_model_escalation: str = ""
+    gemini_escalation_price_in: float = 0.0
+    gemini_escalation_price_out: float = 0.0
+    escalation_score_threshold: int = 4
+
     jwt_secret: str = "dev-only-insecure-secret-change-me-0123456789"
     access_token_minutes: int = 15
     refresh_token_days: int = 30

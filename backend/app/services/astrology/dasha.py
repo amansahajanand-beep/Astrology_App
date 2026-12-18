@@ -2,7 +2,7 @@
 from datetime import UTC, datetime, timedelta
 
 from app.services.astrology import constants as C
-from app.services.astrology.engine import nakshatra_fraction, nakshatra_of
+from app.services.astrology.engine import as_utc, nakshatra_fraction, nakshatra_of
 
 LEVELS = {"maha": 1, "antar": 2, "pratyantar": 3}
 
@@ -27,7 +27,7 @@ def compute_dasha(moon_longitude: float, birth_utc: datetime, level: int = 2) ->
 
     The first Mahadasha starts before birth (its elapsed part is real, only the balance remains).
     """
-    birth_utc = birth_utc.astimezone(UTC)
+    birth_utc = as_utc(birth_utc)
     lord = nakshatra_of(moon_longitude)["lord"]
     elapsed_frac = nakshatra_fraction(moon_longitude)
     first_days = C.DASHA_YEARS[lord] * C.DASHA_YEAR_DAYS
@@ -57,5 +57,5 @@ def _maha_sequence(first: str, start: datetime):
 
 
 def current_periods(periods: list[dict], at: datetime) -> dict[int, dict]:
-    at_iso = at.astimezone(UTC).isoformat()
+    at_iso = as_utc(at).isoformat()
     return {p["level"]: p for p in periods if p["start"] <= at_iso < p["end"]}

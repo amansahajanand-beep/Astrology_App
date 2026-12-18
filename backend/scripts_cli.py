@@ -1,6 +1,7 @@
 """Admin CLI.  Usage (from backend/):
   python scripts_cli.py make-admin user@example.com
   python scripts_cli.py seed-sources
+  python scripts_cli.py eval-models      (needs GEMINI_API_KEY; compares the default and escalation routes)
 """
 import sys
 
@@ -9,6 +10,35 @@ from sqlalchemy import select
 from app.core.database import SessionLocal
 from app.models import User
 from app.services.knowledge.seed import seed_sources
+
+
+def eval_models(db) -> int:
+    import json, pathlib
+    from datetime import UTC, datetime
+    from app.services.ai import routing
+    from app.services.ai.factory import get_llm
+    from app.services.ai.model_eval import rating_sheet, run_eval, summarize
+    from app.services.astrology.engine import compute_chart
+    routing.seed_routes(db)
+    models = {}
+    for tier in ("default", "escalation"):
+        r = routing.get_route(db, tier)
+        if r:
+            models[f"{tier}:{r.model_id}"] = {"model_id": r.model_id, "in_price": float(r.input_price_per_million),
+                "out_price": float(r.output_price_per_million), "temperature": float(r.temperature), "max_tokens": r.max_output_tokens}
+    birth = datetime(1990, 5, 15, 5, 0, tzinfo=UTC)  # fixture chart (Pune), same as the dasha reference tests
+    chart = compute_chart(birth, 18.5204, 73.8567)
+    cases = json.load(open("eval/vedic_questions.json"))["cases"]
+    rows = run_eval(get_llm(), models, cases, chart, birth)
+    out = pathlib.Path("eval/results"); out.mkdir(exist_ok=True)
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    sheet, key = rating_sheet(rows)
+    (out / f"{stamp}-raw.json").write_text(json.dumps(rows, indent=1))
+    (out / f"{stamp}-rating-sheet.csv").write_text(sheet, encoding="utf-8")
+    (out / f"{stamp}-rating-key.json").write_text(json.dumps(key, indent=1))
+    print(json.dumps(summarize(rows), indent=1))
+    print(f"Wrote results to eval/results/{stamp}-*  (have a qualified human rate the CSV blind)")
+    return 0
 
 
 def main() -> int:
@@ -21,6 +51,8 @@ def main() -> int:
             u.role = "admin"; db.commit(); print(f"{u.email} is now admin"); return 0
         if cmd == "seed-sources":
             print(f"Added {seed_sources(db)} source(s) (all unverified)"); return 0
+        if cmd == "eval-models":
+            return eval_models(db)
     print(__doc__); return 2
 
 

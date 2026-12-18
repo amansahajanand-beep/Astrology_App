@@ -43,3 +43,12 @@ gemini-embedding-001 @ 768), `indexer.py` (embeds approved chunks once per versi
 RRF fusion, topic boost, caches, retrieval logging, injection filter), `context.py` (attributed, sanitised context block),
 `evaluation.py` (hit-rate/recall@k/MRR). Admin: `POST /admin/knowledge/{reindex,search,evaluate}`, `GET .../retrieval-logs`.
 Postgres setup: install pgvector for PG18 (migration 0004 runs `CREATE EXTENSION vector`, adds HNSW + GIN indexes).
+
+## Phase 6: Gemini integration
+`backend/app/services/ai/`: `gemini.py` (SSE streaming client, usage incl. thinking tokens), `routing.py` (default/escalation
+tiers from the `model_routes` table, transparent complexity heuristic), `chart_context.py` (intent -> only the relevant chart
+facts), `prompts.py` (versioned base prompt in `prompt_templates`), `validation.py` (deterministic answer checks: invented
+placements, guarantees, human claims, bad citations), `orchestrator.py` (full turn; validated BEFORE streaming; retry once,
+escalating if available; failed turns are marked non-billable), `model_eval.py` + `eval/vedic_questions.json` (model comparison,
+blind human rating sheet; run `python scripts_cli.py eval-models`). Admin: `/admin/ai/{routes,check-models,ask,usage,prompts}`.
+Model IDs and prices are unverified config: run check-models and compare with Google's pricing page.

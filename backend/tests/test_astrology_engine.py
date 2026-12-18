@@ -102,3 +102,15 @@ def test_dasha_structure():
     assert cur[1]["lords"] == ["Jupiter"] and cur[2]["lords"][0] == "Jupiter"
     assert datetime.fromisoformat(maha[-1]["end"]) - datetime.fromisoformat(maha[0]["start"]) == \
         timedelta(days=120 * C.DASHA_YEAR_DAYS)
+
+
+def test_naive_datetime_is_treated_as_utc_not_local_time():
+    """Regression: SQLite returns naive datetimes; astimezone() would apply the machine's zone."""
+    aware = datetime(1990, 5, 15, 5, 0, tzinfo=UTC)
+    naive = aware.replace(tzinfo=None)
+    a, b = compute_chart(aware, 18.5204, 73.8567), compute_chart(naive, 18.5204, 73.8567)
+    assert a["ascendant"] == b["ascendant"] and a["julian_day_ut"] == b["julian_day_ut"]
+    # independent reference: Pune 10:30 IST on 1990-05-15 has a Cancer (sidereal) ascendant, Sun in the 11th
+    assert a["ascendant"]["sign"] == "Cancer" and a["planets"]["Sun"]["house"] == 11
+    assert compute_dasha(a["planets"]["Moon"]["longitude"], naive)[0]["start"] == \
+        compute_dasha(a["planets"]["Moon"]["longitude"], aware)[0]["start"]

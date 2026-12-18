@@ -27,8 +27,13 @@ def nakshatra_fraction(lon: float) -> float:
     return pos - int(pos)
 
 
+def as_utc(dt: datetime) -> datetime:
+    """Naive datetimes (e.g. read back from SQLite) are UTC by contract, never the machine's local zone."""
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+
 def julian_day(utc: datetime) -> float:
-    utc = utc.astimezone(UTC)
+    utc = as_utc(utc)
     h = utc.hour + utc.minute / 60 + (utc.second + utc.microsecond / 1e6) / 3600
     return swe.julday(utc.year, utc.month, utc.day, h)
 
