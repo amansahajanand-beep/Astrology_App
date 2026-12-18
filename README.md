@@ -80,3 +80,15 @@ Prices are integer paise per minute; avatars are monograms/illustrations, never 
 - `python scripts_cli.py reconcile` (daily): settles paid-but-uncredited orders, resolves stuck refunds, verifies every wallet
   balance equals its ledger sum. Dashboard setup: enable auto-capture; webhook events `payment.captured`, `order.paid`,
   `payment.failed`, `refund.processed`, `refund.failed`; webhook URL `https://<domain>/api/v1/payments/webhook/razorpay`.
+
+## User frontend (Next.js 16)
+
+Pages: `/` (landing / dashboard), `/register`, `/login`, `/profiles`, `/profiles/new`, `/kundali/[id]` (D1/D9/D10 chart, planets, Dasha),
+`/astrologers` (start a consultation), `/chat/[id]` (WebSocket chat), `/consultations`, `/consultations/[id]` (history, summary, rating), `/wallet` (Razorpay Checkout).
+
+- API client: `frontend/services/api.ts` (access token in memory, refresh token in localStorage, one automatic refresh-and-retry on 401).
+- Chat: the server is authoritative for time and money. The browser countdown is cosmetic and is overwritten by every server `tick`.
+- Config: `NEXT_PUBLIC_API_URL` (see `frontend/.env.local`). Run: `cd frontend && npm install && npm run dev`.
+- Checked: `tsc`, `eslint`, `next build`. **Not yet exercised in a browser against a running backend** (no Playwright run, no real Gemini/Razorpay/Postgres).
+- Birthplace is manual (city presets + latitude/longitude); no place-search/geocoding provider is connected yet.
+- Auth: OTP verification screens are not built yet (OTP delivery is not wired on the backend either).

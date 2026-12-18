@@ -10,7 +10,7 @@ function initials(name: string) {
   return name.replace(/^Acharya\s+/i, "").slice(0, 2).toUpperCase();
 }
 
-export default function AstrologerCard({ a }: { a: Astrologer }) {
+export default function AstrologerCard({ a, onStart }: { a: Astrologer; onStart?: (a: Astrologer) => void }) {
   const s = STATUS[a.status];
   return (
     <article className="flex flex-col rounded-xl border bg-white p-5 shadow-sm">
@@ -43,6 +43,12 @@ export default function AstrologerCard({ a }: { a: Astrologer }) {
           <span className={`h-2 w-2 rounded-full ${s.dot}`} />{s.label}
         </span>
       </footer>
+      {onStart && (
+        <button onClick={() => onStart(a)} disabled={a.status !== "available"}
+          className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:bg-gray-300">
+          {a.status === "available" ? "Chat now" : "Unavailable"}
+        </button>
+      )}
     </article>
   );
 }
