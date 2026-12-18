@@ -57,6 +57,34 @@ cd /srv/vedic/backend
 ```
 **The migrations have never run on PostgreSQL.** Do this on staging first and read any error. Watch the ledger trigger and the pgvector columns.
 
+## 4b. First-run verification on PostgreSQL  [VPS, as vedic]  (do this on STAGING before launch)
+None of this has ever run on Postgres; the whole test suite used SQLite. Run these in order and keep the output.
+```bash
+cd /srv/vedic/backend
+# 1. migrations apply cleanly, and downgrade/upgrade round-trips on the last one
+.venv/bin/alembic upgrade head && .venv/bin/alembic current
+.venv/bin/alembic downgrade -1 && .venv/bin/alembic upgrade head
+
+# 2. extension, vector index and full-text index exist
+psql "$DATABASE_URL_PSQL" -c "\dx vector" -c "\d knowledge_embeddings" -c "\di *tsv*"
+
+# 3. the wallet ledger is append-only at the database level (both must fail with an error)
+psql "$DATABASE_URL_PSQL" -c "update wallet_transactions set note='x'"
+psql "$DATABASE_URL_PSQL" -c "delete from wallet_transactions"
+
+# 4. the existing DB-gated test now runs instead of skipping
+.venv/bin/pytest -q tests/test_health_db.py
+```
+(`DATABASE_URL_PSQL` is the same URL as `DATABASE_URL` without the `+psycopg` part.)
+
+Then, with the API running and a Gemini key set, in this order:
+1. Register two users in the browser, start a consultation, let the 60 free seconds run out, and watch Admin, Payments, "Ledger integrity" stay OK.
+2. **Billing race:** run one consultation with the sweeper running and chat quickly; afterwards the free seconds on the consultation (Admin, Consultations) must equal the sum of `free_trial_use` rows in the wallet ledger. On SQLite these once drifted by 6 s, and a mismatch on Postgres is a launch blocker.
+3. Upload a licensed sample document (Admin, Knowledge), approve a chunk, and confirm a chat answer cites it (retrieval log shows `vec_rank` and `kw_rank`).
+4. `python scripts_cli.py reconcile` exits 0.
+5. `python ../scripts/loadtest.py --base https://YOUR_STAGING/api/v1 --users 50 --duration 60` with the staging API started with `RATE_LIMIT_ENABLED=false`.
+Send me any error output and I will fix it.
+
 ## 5. Frontend build  [VPS, as vedic]
 ```bash
 cd /srv/vedic/frontend
