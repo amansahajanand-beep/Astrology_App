@@ -2,3 +2,4 @@ from app.models.user import BirthProfile, OtpVerification, User, UserSession  # 
 from app.models.astrology import DashaPeriod, KundliChart  # noqa: F401
 from app.models.knowledge import (AuditLog, KnowledgeChunk, KnowledgeConflict, KnowledgeDocument,  # noqa: F401
                                   KnowledgeReview, KnowledgeSource, KnowledgeVersion)
+from app.models.rag import AiUsageEvent, KnowledgeEmbedding, RetrievalLog  # noqa: F401

@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://vedic_app:CHANGE_ME@localhost:5432/vedic_platform"
     redis_url: str = "redis://localhost:6379/0"
 
+    gemini_api_key: str = ""
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dim: int = 768
+    embedding_price_per_million: float = 0.15
+
     jwt_secret: str = "dev-only-insecure-secret-change-me-0123456789"
     access_token_minutes: int = 15
     refresh_token_days: int = 30

@@ -36,3 +36,10 @@ Results are stored in `kundli_charts` (with engine version + config) and `dasha_
   (pending/approved/rejected/disputed), versioning on edit (edit resets approval), conflicts keep both interpretations.
 - Admin API under `/api/v1/admin/knowledge/*`. CLI (from backend/): `python scripts_cli.py make-admin EMAIL`, `seed-sources`.
 - `source_reference` is human-entered only; nothing generates citations. Retrieval must use `approved_chunks_query()`.
+
+## Phase 5: RAG
+`backend/app/services/rag/`: `embeddings.py` (provider interface + Gemini REST; model/dim configurable, default
+gemini-embedding-001 @ 768), `indexer.py` (embeds approved chunks once per version), `retrieval.py` (pgvector + full-text,
+RRF fusion, topic boost, caches, retrieval logging, injection filter), `context.py` (attributed, sanitised context block),
+`evaluation.py` (hit-rate/recall@k/MRR). Admin: `POST /admin/knowledge/{reindex,search,evaluate}`, `GET .../retrieval-logs`.
+Postgres setup: install pgvector for PG18 (migration 0004 runs `CREATE EXTENSION vector`, adds HNSW + GIN indexes).
