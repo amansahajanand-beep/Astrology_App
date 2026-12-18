@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { api, refreshAccessToken, tokenStore } from "@/services/api";
 import type { Tokens, User } from "@/types/api";
 
@@ -54,8 +54,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
+const noopSubscribe = () => () => {};
+
 export function useAuth(): AuthState {
   const v = useContext(Ctx);
+  // false during server render AND the client's hydration render, true afterwards. Components that hydrate late
+  // (streamed boundaries) would otherwise see already-loaded auth state and mismatch the server HTML.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   if (!v) throw new Error("useAuth must be used inside AuthProvider");
-  return v;
+  return hydrated ? v : { ...v, user: null, loading: true };
 }

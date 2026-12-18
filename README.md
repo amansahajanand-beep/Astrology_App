@@ -89,6 +89,7 @@ Pages: `/` (landing / dashboard), `/register`, `/login`, `/profiles`, `/profiles
 - API client: `frontend/services/api.ts` (access token in memory, refresh token in localStorage, one automatic refresh-and-retry on 401).
 - Chat: the server is authoritative for time and money. The browser countdown is cosmetic and is overwritten by every server `tick`.
 - Config: `NEXT_PUBLIC_API_URL` (see `frontend/.env.local`). Run: `cd frontend && npm install && npm run dev`.
-- Checked: `tsc`, `eslint`, `next build`. **Not yet exercised in a browser against a running backend** (no Playwright run, no real Gemini/Razorpay/Postgres).
+- Checked: `tsc`, `eslint`, `next build`, and a browser click-through (headless Chrome via Playwright) against the real backend on SQLite with a scripted fake Gemini and fake Razorpay: register, birth profile, Kundali, start chat, two replies, reload mid-chat, end, rating, history, recharge, route guard. Not yet run against real Postgres, Gemini or Razorpay.
+- Open risk: SQLite ignores `FOR UPDATE`. With the 2 s ticker running, the free-seconds ledger drifted 6 s from the consultation counters in one run. With the ticker off they matched. Re-test on Postgres before trusting concurrent settlement.
 - Birthplace is manual (city presets + latitude/longitude); no place-search/geocoding provider is connected yet.
 - Auth: OTP verification screens are not built yet (OTP delivery is not wired on the backend either).

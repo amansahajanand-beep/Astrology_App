@@ -24,7 +24,7 @@ export default function KundaliChart({ title, varga, retro = [] }: { title: stri
           </div>
         ))}
         <div style={{ gridRow: "2 / 4", gridColumn: "2 / 4" }} className="flex items-center justify-center border border-gray-300 bg-gray-50 text-center text-sm text-gray-500">
-          {title.split(" ")[0]}<br />Rashi chart
+          {title}
         </div>
       </div>
     </figure>

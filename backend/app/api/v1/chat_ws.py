@@ -35,7 +35,10 @@ async def chat_ws(ws: WebSocket, consultation_id: uuid.UUID, db=Depends(get_db),
 
     async def send(obj):
         async with send_lock:
-            await ws.send_json(obj, mode="text")
+            try:
+                await ws.send_json(obj, mode="text")
+            except (WebSocketDisconnect, RuntimeError):
+                pass  # socket already closed (e.g. the ticker closed it after the consultation ended)
 
     # --- authenticate with the first frame (keeps tokens out of URLs and logs)
     try:
