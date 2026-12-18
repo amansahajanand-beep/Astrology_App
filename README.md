@@ -52,3 +52,10 @@ placements, guarantees, human claims, bad citations), `orchestrator.py` (full tu
 escalating if available; failed turns are marked non-billable), `model_eval.py` + `eval/vedic_questions.json` (model comparison,
 blind human rating sheet; run `python scripts_cli.py eval-models`). Admin: `/admin/ai/{routes,check-models,ask,usage,prompts}`.
 Model IDs and prices are unverified config: run check-models and compare with Google's pricing page.
+
+## Phase 7: AI personas
+Tables `astrologers`, `astrologer_prompts` (versioned, rollback), `persona_settings` (retrieval topic boost, optional pinned tier).
+Public: `GET /astrologers`, `GET /astrologers/{slug}` (never exposes prompts/settings; always `is_ai: true` + disclosure).
+Admin: `/admin/astrologers` CRUD, prompt versions/activate, price changes audited. `python scripts_cli.py seed-personas` adds the five
+launch personas. Persona text is rejected if it claims to be human or pressures payment. Frontend: `/astrologers` page.
+Prices are integer paise per minute; avatars are monograms/illustrations, never human photos.

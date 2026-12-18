@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiGet } from "@/services/api";
 
@@ -33,6 +34,7 @@ export default function Home() {
         <Row label="Backend API" status={api} />
         <Row label="Database" status={db} />
       </ul>
+      <Link href="/astrologers" className="mt-6 inline-block text-indigo-600 underline">Meet our AI astrologers</Link>
     </main>
   );
 }

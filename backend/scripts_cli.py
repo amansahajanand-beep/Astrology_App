@@ -1,6 +1,7 @@
 """Admin CLI.  Usage (from backend/):
   python scripts_cli.py make-admin user@example.com
   python scripts_cli.py seed-sources
+  python scripts_cli.py seed-personas
   python scripts_cli.py eval-models      (needs GEMINI_API_KEY; compares the default and escalation routes)
 """
 import sys
@@ -51,6 +52,9 @@ def main() -> int:
             u.role = "admin"; db.commit(); print(f"{u.email} is now admin"); return 0
         if cmd == "seed-sources":
             print(f"Added {seed_sources(db)} source(s) (all unverified)"); return 0
+        if cmd == "seed-personas":
+            from app.services.personas.seed import seed_personas
+            print(f"Added {seed_personas(db)} persona(s)"); return 0
         if cmd == "eval-models":
             return eval_models(db)
     print(__doc__); return 2

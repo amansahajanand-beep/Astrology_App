@@ -10,12 +10,13 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
 from app.core.database import get_db
-from app.models import AiUsageEvent, BirthProfile, ModelRoute, PromptTemplate, User
+from app.models import Astrologer, AiUsageEvent, BirthProfile, ModelRoute, PromptTemplate, User
 from app.services.ai import routing
 from app.services.ai.factory import get_llm, try_get_embedder
 from app.services.ai.gemini import GeminiClient, LLMError
 from app.services.ai.orchestrator import AskRequest, respond
 from app.services.kundali.service import get_or_create_chart
+from app.services.personas.service import request_fields
 
 router = APIRouter(prefix="/admin/ai", tags=["admin-ai"])
 
@@ -32,6 +33,7 @@ class RoutePatch(BaseModel):
 class AskIn(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
     profile_id: uuid.UUID | None = None
+    astrologer_slug: str | None = None
 
 
 class PromptIn(BaseModel):
@@ -84,8 +86,14 @@ def ask(data: AskIn, admin: User = Depends(require_admin), db: Session = Depends
     if not p:
         raise HTTPException(404, "Create a birth profile for this admin account first")
     chart = get_or_create_chart(db, p).chart
+    persona = {}
+    if data.astrologer_slug:
+        a = db.scalar(select(Astrologer).where(Astrologer.slug == data.astrologer_slug))
+        if not a:
+            raise HTTPException(404, "Astrologer not found")
+        persona = request_fields(db, a)
     req = AskRequest(question=data.question, chart=chart, birth_utc=p.birth_datetime_utc,
-                     time_accuracy=p.time_accuracy, user_id=admin.id)
+                     time_accuracy=p.time_accuracy, user_id=admin.id, **persona)
     embedder = try_get_embedder()
 
     def events():
