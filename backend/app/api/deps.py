@@ -33,3 +33,34 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin access required")
     return user
+
+
+# Role -> permissions. "admin" holds everything. Roles are deliberately few; add permissions here, never ad-hoc role checks.
+ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
+    "user": frozenset(),
+    "support": frozenset({"users.read", "consultations.read", "consultations.transcript", "consultations.end",
+                          "flags.review", "payments.read"}),
+    "reviewer": frozenset({"knowledge.read", "knowledge.review"}),
+    "admin": frozenset({"*"}),
+}
+STAFF_ROLES = ("support", "reviewer", "admin")
+
+
+def has_permission(user: User, perm: str) -> bool:
+    perms = ROLE_PERMISSIONS.get(user.role, frozenset())
+    return "*" in perms or perm in perms
+
+
+def require_permission(perm: str):
+    """Dependency factory: the caller's role must grant `perm` (admin always does)."""
+    def dep(user: User = Depends(get_current_user)) -> User:
+        if not has_permission(user, perm):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have permission for this action")
+        return user
+    return dep
+
+
+def require_staff(user: User = Depends(get_current_user)) -> User:
+    if user.role not in STAFF_ROLES:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Staff access required")
+    return user

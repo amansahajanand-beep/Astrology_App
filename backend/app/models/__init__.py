@@ -8,4 +8,4 @@ from app.models.persona import Astrologer, AstrologerPrompt, PersonaSettings  # 
 from app.models.billing import Wallet, WalletTransaction  # noqa: F401
 from app.models.consultation import ChatMessage, ChatSummary, Consultation, Rating  # noqa: F401
 from app.models.payments import Payment, Refund, WebhookEvent  # noqa: F401
-from app.models.services import DoshaResult, Report, YogaResult  # noqa: F401
+from app.models.services import DoshaResult, MessageFlag, Report, YogaResult  # noqa: F401

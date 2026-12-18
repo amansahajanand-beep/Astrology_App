@@ -1,6 +1,7 @@
 "use client";
 
 import { use } from "react";
+import FlagButton from "@/components/FlagButton";
 import RatingForm from "@/components/RatingForm";
 import { Alert, Card, LinkButton, PageHeader, Spinner } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
@@ -34,6 +35,7 @@ export default function ConsultationDetailPage({ params }: { params: Promise<{ i
           {c.messages.map((m) => (
             <li key={m.seq} className={m.role === "user" ? "text-right" : ""}>
               <p className={`inline-block max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-left text-sm ${m.role === "user" ? "bg-indigo-600 text-white" : "bg-gray-100"}`}>{m.content}</p>
+              {m.role === "astrologer" && m.status === "ok" && <div className="max-w-[85%]"><FlagButton consultationId={c.id} seq={m.seq} /></div>}
             </li>
           ))}
         </ul>

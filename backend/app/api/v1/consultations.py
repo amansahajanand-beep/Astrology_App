@@ -1,15 +1,16 @@
 import json
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.models import Astrologer, ChatMessage, ChatSummary, Consultation, User
-from app.schemas.consultation import MessageIn, RatingIn, StartIn
+from app.models import Astrologer, ChatMessage, ChatSummary, Consultation, MessageFlag, User
+from app.schemas.consultation import FlagIn, MessageIn, RatingIn, StartIn
 from app.services.ai.factory import get_llm, try_get_embedder
 from app.services.ai.gemini import GeminiClient
 from app.services.consultation import billing, chat
@@ -84,3 +85,21 @@ def end(consultation_id: uuid.UUID, user: User = Depends(get_current_user), db: 
 def rate(consultation_id: uuid.UUID, data: RatingIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     r = chat.rate(db, user.id, consultation_id, data.stars, data.comment)
     return {"stars": r.stars, "comment": r.comment}
+
+
+@router.post("/{consultation_id}/messages/{seq}/flag", status_code=201)
+def flag_reply(consultation_id: uuid.UUID, seq: int, data: FlagIn, user: User = Depends(get_current_user),
+               db: Session = Depends(get_db)):
+    """Report an AI reply for staff review. Only the consultation's owner can flag, and only astrologer replies."""
+    chat.owned(db, user.id, consultation_id)
+    m = db.scalar(select(ChatMessage).where(ChatMessage.consultation_id == consultation_id, ChatMessage.seq == seq))
+    if not m or m.role != "astrologer":
+        raise HTTPException(404, "Reply not found")
+    f = MessageFlag(message_id=m.id, consultation_id=consultation_id, user_id=user.id, reason=data.reason, comment=data.comment)
+    try:
+        db.add(f)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "You have already reported this reply")
+    return {"id": f.id, "status": f.status}

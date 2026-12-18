@@ -1,4 +1,6 @@
 import uuid
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -23,3 +25,8 @@ class AdjustIn(BaseModel):
     note: str = Field(min_length=5, max_length=500)
     idempotency_key: str = Field(min_length=8, max_length=100)
     kind: str = Field(default="adjustment", pattern="^(adjustment|promo_credit)$")
+
+
+class FlagIn(BaseModel):
+    reason: Literal["inaccurate", "harmful", "inappropriate", "other"]
+    comment: str | None = Field(default=None, max_length=1000)

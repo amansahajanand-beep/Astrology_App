@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/services/api";
 import { useAuth } from "@/store/auth";
+import { isStaff } from "@/lib/admin";
 import { inr } from "@/lib/format";
 import type { Wallet } from "@/types/api";
 
@@ -45,6 +46,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   {n.label}
                 </Link>
               ))}
+              {isStaff(user.role) && <Link href="/admin" className={`rounded-md px-3 py-1.5 text-sm ${path.startsWith("/admin") ? "bg-indigo-50 font-medium text-indigo-700" : "text-gray-600 hover:bg-gray-100"}`}>Admin</Link>}
             </nav>
           )}
           <div className="ml-auto flex items-center gap-3">
@@ -70,6 +72,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {user && open && (
           <nav className="border-t px-4 py-2 md:hidden" aria-label="Mobile">
             {NAV.map((n) => <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="block py-2 text-sm text-gray-700">{n.label}</Link>)}
+            {isStaff(user.role) && <Link href="/admin" onClick={() => setOpen(false)} className="block py-2 text-sm text-gray-700">Admin</Link>}
             <button className="py-2 text-sm text-gray-700" onClick={async () => { await logout(); router.replace("/login"); }}>Sign out</button>
           </nav>
         )}

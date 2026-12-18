@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
 from app.core.database import get_db
+from app.services.knowledge.service import audit
 from app.models import Astrologer, AiUsageEvent, BirthProfile, ModelRoute, PromptTemplate, User
 from app.services.ai import routing
 from app.services.ai.factory import get_llm, try_get_embedder
@@ -53,15 +54,17 @@ def list_routes(_: User = Depends(require_admin), db: Session = Depends(get_db))
 
 
 @router.patch("/routes/{tier}")
-def patch_route(tier: str, data: RoutePatch, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+def patch_route(tier: str, data: RoutePatch, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     r = db.scalar(select(ModelRoute).where(ModelRoute.tier == tier))
     if not r:
         raise HTTPException(404, "Route not found")
     changes = data.model_dump(exclude_unset=True)
+    before = {k: (float(getattr(r, k)) if k.endswith("million") or k == "temperature" else getattr(r, k)) for k in changes}
     for k, v in changes.items():
         setattr(r, k, v)
     if "model_id" in changes:
         r.verified_at = None  # a new model id must be re-verified
+    audit(db, admin, "ai_route.update", "model_route", r.id, tier=tier, before=before, after=changes)
     db.commit()
     return _route_out(r)
 

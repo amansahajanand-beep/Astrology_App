@@ -110,3 +110,24 @@ All deterministic (Swiss Ephemeris + explicit rule tables); no AI is used and no
 Validation done: Panchang tithi end times compared with published Drik values (Diwali 2024, Rama Navami 2024; recalled from memory, tolerance 15 min), sunrise/sunset for Pune, ingress times bracketed to +/-2 minutes, internal consistency of the matching tables (Yoni symmetric, enemy pairs 0, Gana 9/9/9, Nadi pattern).
 NOT validated: the Vashya/Gana/Yoni scoring variants against reference software or a qualified astrologer; yoga/dosha rule definitions (variants exist, exceptions not applied).
 Report prices (`REPORT_PRICE_*_PAISE`) are placeholders. There is no refund flow specific to reports (admin wallet adjustment exists). `transit_snapshots` from the original spec was not built: transits are cheap to recompute and every report stores its own inputs and versions.
+
+## Phase 11 - admin console (`/admin`)
+
+Staff roles and permissions live in one place: `backend/app/api/deps.py` (`ROLE_PERMISSIONS`). Roles: `user`, `support`, `reviewer`, `admin`.
+Create the first admin with `python scripts_cli.py make-admin EMAIL`; admins assign other roles from the user page. The frontend menu only hides links; the server checks a permission on every endpoint.
+
+| Area | Who | Notes |
+|---|---|---|
+| Dashboard (customers, consultations, consumed revenue, cash in, wallet liability, AI cost, popular personas) | admin | definitions shown on the page; staff accounts excluded from customer numbers |
+| Users: search, view, disable (revokes sessions), change role, wallet adjustment | support reads; admin changes | reason required, audited; cannot edit yourself |
+| Birth details | admin | every view is written to the audit log |
+| Consultations: list, force-end (bills used time only), transcript | support, admin | opening a transcript is audited |
+| Reported replies (users flag a reply on their consultation page) | support, admin | review queue with required note |
+| AI personas: price, availability, languages, instruction versions | admin | price applies to new consultations only |
+| Payments: list, refund, reconcile, ledger integrity | admin | existing Phase 9 endpoints |
+| Knowledge: review queue, sources, licence, upload | reviewer reviews; admin licenses/uploads | uploads blocked until a source is licensed |
+| AI costs: by model, by persona, per consultation, escalation and validation-failure rates, model routes | admin | route/price edits are audited |
+| Audit log | admin | |
+
+Verified: backend permission matrix and flows in `tests/test_admin_console.py`; a headless-Chrome click-through of all four roles against the harness (fake Gemini/Razorpay, SQLite).
+Not built: persona creation UI (API exists), admin UI for promotions/referrals/consent records, refund UI for reports, rate limiting on admin endpoints, 2FA for staff accounts, per-chunk edit UI. `GET /admin/analytics/ai` aggregates reply tiers in Python (fine at MVP scale, move to SQL later).

@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin
+from app.api.deps import require_admin, require_permission
 from app.core.database import get_db
 from app.models import (KnowledgeChunk, KnowledgeConflict, KnowledgeDocument, KnowledgeReview,
                         KnowledgeSource, User)
@@ -25,7 +25,7 @@ def _page(db: Session, q, page: int, size: int, model_out):
 
 
 @router.get("/taxonomy")
-def taxonomy(_: User = Depends(require_admin)):
+def taxonomy(_: User = Depends(require_permission("knowledge.read"))):
     return {"topics": TOPICS, "review_statuses": list(svc.REVIEW_STATUSES),
             "license_statuses": list(svc.LICENSE_STATUSES)}
 
@@ -42,7 +42,7 @@ def create_source(data: SourceIn, admin: User = Depends(require_admin), db: Sess
 
 @router.get("/sources", response_model=Page[SourceOut])
 def list_sources(page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=200),
-                 _: User = Depends(require_admin), db: Session = Depends(get_db)):
+                 _: User = Depends(require_permission("knowledge.read")), db: Session = Depends(get_db)):
     return _page(db, select(KnowledgeSource).order_by(KnowledgeSource.title), page, size, SourceOut)
 
 
@@ -69,7 +69,7 @@ async def upload_document(source_id: uuid.UUID, file: UploadFile = File(...), ti
 @router.get("/chunks", response_model=Page[ChunkOut])
 def list_chunks(review_status: str | None = None, topic: str | None = None, source_id: uuid.UUID | None = None,
                 document_id: uuid.UUID | None = None, page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=200),
-                _: User = Depends(require_admin), db: Session = Depends(get_db)):
+                _: User = Depends(require_permission("knowledge.read")), db: Session = Depends(get_db)):
     q = select(KnowledgeChunk)
     for col, val in ((KnowledgeChunk.review_status, review_status), (KnowledgeChunk.topic, topic),
                      (KnowledgeChunk.source_id, source_id), (KnowledgeChunk.document_id, document_id)):
@@ -79,7 +79,7 @@ def list_chunks(review_status: str | None = None, topic: str | None = None, sour
 
 
 @router.get("/chunks/{chunk_id}", response_model=ChunkOut)
-def get_chunk(chunk_id: uuid.UUID, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+def get_chunk(chunk_id: uuid.UUID, _: User = Depends(require_permission("knowledge.read")), db: Session = Depends(get_db)):
     return svc.get_or_404(db, KnowledgeChunk, chunk_id, "Chunk")
 
 
@@ -91,20 +91,20 @@ def patch_chunk(chunk_id: uuid.UUID, data: ChunkPatch, admin: User = Depends(req
 
 
 @router.post("/chunks/{chunk_id}/review", response_model=ChunkOut)
-def review(chunk_id: uuid.UUID, data: ReviewIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def review(chunk_id: uuid.UUID, data: ReviewIn, admin: User = Depends(require_permission("knowledge.review")), db: Session = Depends(get_db)):
     c = svc.get_or_404(db, KnowledgeChunk, chunk_id, "Chunk")
     return svc.review_chunk(db, admin, c, data.status, data.notes)
 
 
 @router.get("/chunks/{chunk_id}/reviews", response_model=list[ReviewOut])
-def review_history(chunk_id: uuid.UUID, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+def review_history(chunk_id: uuid.UUID, _: User = Depends(require_permission("knowledge.read")), db: Session = Depends(get_db)):
     return db.scalars(select(KnowledgeReview).where(KnowledgeReview.chunk_id == chunk_id)
                       .order_by(KnowledgeReview.created_at)).all()
 
 
 # ---- conflicts ----
 @router.post("/conflicts", response_model=ConflictOut, status_code=201)
-def create_conflict(data: ConflictIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def create_conflict(data: ConflictIn, admin: User = Depends(require_permission("knowledge.review")), db: Session = Depends(get_db)):
     a = svc.get_or_404(db, KnowledgeChunk, data.chunk_a_id, "Chunk A")
     b = svc.get_or_404(db, KnowledgeChunk, data.chunk_b_id, "Chunk B")
     return svc.create_conflict(db, admin, a, b, data.description)
@@ -112,7 +112,7 @@ def create_conflict(data: ConflictIn, admin: User = Depends(require_admin), db: 
 
 @router.get("/conflicts", response_model=Page[ConflictOut])
 def list_conflicts(status: str | None = None, page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=200),
-                   _: User = Depends(require_admin), db: Session = Depends(get_db)):
+                   _: User = Depends(require_permission("knowledge.read")), db: Session = Depends(get_db)):
     q = select(KnowledgeConflict)
     if status:
         q = q.where(KnowledgeConflict.status == status)
@@ -120,13 +120,13 @@ def list_conflicts(status: str | None = None, page: int = Query(1, ge=1), size: 
 
 
 @router.post("/conflicts/{conflict_id}/resolve", response_model=ConflictOut)
-def resolve(conflict_id: uuid.UUID, data: ConflictResolveIn, admin: User = Depends(require_admin),
+def resolve(conflict_id: uuid.UUID, data: ConflictResolveIn, admin: User = Depends(require_permission("knowledge.review")),
             db: Session = Depends(get_db)):
     c = svc.get_or_404(db, KnowledgeConflict, conflict_id, "Conflict")
     return svc.resolve_conflict(db, admin, c, data.resolution)
 
 
 @router.get("/stats")
-def stats(_: User = Depends(require_admin), db: Session = Depends(get_db)):
+def stats(_: User = Depends(require_permission("knowledge.read")), db: Session = Depends(get_db)):
     rows = db.execute(select(KnowledgeChunk.review_status, func.count()).group_by(KnowledgeChunk.review_status)).all()
     return {"chunks_by_status": {s: n for s, n in rows}}
