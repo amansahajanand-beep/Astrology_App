@@ -1,0 +1,3 @@
+# Linux-bound files must keep LF endings even when checked out on Windows (CRLF breaks "#!/usr/bin/env bash\r").
+*.sh text eol=lf
+deploy/** text eol=lf
