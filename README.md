@@ -23,3 +23,9 @@ Endpoints (see http://localhost:8000/docs): `/auth/{register,login,refresh,logou
 `/auth/otp/{send,verify}`, `/auth/password-reset/{request,confirm}`, `/users/me`, `/birth-profiles` CRUD.
 Tests run on in-memory SQLite (`pytest`); Postgres is needed for `alembic upgrade head`.
 OTP delivery logs the code in `APP_ENV=development`; production returns 503 until an email/SMS provider is wired.
+
+## Phase 3: astrology engine
+`backend/app/services/astrology/`: `engine.py` (Swiss Ephemeris, sidereal Lahiri, whole-sign houses, mean Rahu/Ketu,
+D1/D9/D10, nakshatra/pada, dignity, graha drishti), `dasha.py` (Vimshottari to pratyantardasha), `constants.py` (tables).
+API: `GET /kundali/{profile_id}`, `GET /kundali/{profile_id}/dasha?level=1..3&current_only=`.
+Results are stored in `kundli_charts` (with engine version + config) and `dasha_periods`, and reused.

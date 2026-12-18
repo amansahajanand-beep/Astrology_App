@@ -1,0 +1,44 @@
+import uuid
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.core.database import get_db
+from app.models import BirthProfile, DashaPeriod, KundliChart, User
+from app.services.kundali.service import get_or_create_chart, warnings_for
+
+router = APIRouter(prefix="/kundali", tags=["kundali"])
+
+
+def _profile(db: Session, user: User, pid: uuid.UUID) -> BirthProfile:
+    p = db.scalar(select(BirthProfile).where(
+        BirthProfile.id == pid, BirthProfile.user_id == user.id, BirthProfile.deleted_at.is_(None)))
+    if not p:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Birth profile not found")
+    return p
+
+
+@router.get("/{profile_id}")
+def get_kundali(profile_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Full calculated chart (D1/D9/D10, nakshatras, aspects). Calculated once, then served from the DB."""
+    p = _profile(db, user, profile_id)
+    row = get_or_create_chart(db, p)
+    return {"chart_id": row.id, "profile_id": p.id, "birth_datetime_utc": p.birth_datetime_utc,
+            "warnings": warnings_for(p, row.chart), "chart": row.chart}
+
+
+@router.get("/{profile_id}/dasha")
+def get_dasha(profile_id: uuid.UUID, level: int = Query(2, ge=1, le=3),
+              current_only: bool = False, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    p = _profile(db, user, profile_id)
+    row = get_or_create_chart(db, p)
+    q = select(DashaPeriod).where(DashaPeriod.chart_id == row.id, DashaPeriod.level <= level)
+    if current_only:
+        now = datetime.now(UTC)
+        q = q.where(DashaPeriod.start_utc <= now, DashaPeriod.end_utc > now)
+    rows = db.scalars(q.order_by(DashaPeriod.level, DashaPeriod.start_utc)).all()
+    return {"chart_id": row.id, "periods": [
+        {"level": r.level, "lords": r.lords.split(">"), "start": r.start_utc, "end": r.end_utc} for r in rows]}
