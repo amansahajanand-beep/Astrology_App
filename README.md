@@ -29,3 +29,10 @@ OTP delivery logs the code in `APP_ENV=development`; production returns 503 unti
 D1/D9/D10, nakshatra/pada, dignity, graha drishti), `dasha.py` (Vimshottari to pratyantardasha), `constants.py` (tables).
 API: `GET /kundali/{profile_id}`, `GET /kundali/{profile_id}/dasha?level=1..3&current_only=`.
 Results are stored in `kundli_charts` (with engine version + config) and `dasha_periods`, and reused.
+
+## Phase 4: knowledge base
+- Licensing gate: sources start `unverified`; ingestion needs `permitted`/`public_domain_verified` with basis + evidence ref.
+- Pipeline: upload (.txt/.md/.pdf) -> extract -> topic-aware chunks -> keyword tags/topic (no AI) -> review workflow
+  (pending/approved/rejected/disputed), versioning on edit (edit resets approval), conflicts keep both interpretations.
+- Admin API under `/api/v1/admin/knowledge/*`. CLI (from backend/): `python scripts_cli.py make-admin EMAIL`, `seed-sources`.
+- `source_reference` is human-entered only; nothing generates citations. Retrieval must use `approved_chunks_query()`.

@@ -25,6 +25,7 @@ def client(monkeypatch):
                         lambda ch, dest, code, purpose: otps.append((dest, purpose, code)))
     c = TestClient(app)
     c.otps = otps
+    c.Session = Session
     yield c
     app.dependency_overrides.clear()
 
@@ -38,4 +39,17 @@ PROFILE = {"name": "Asha", "date_of_birth": "1990-05-15", "time_of_birth": "10:3
 def auth(client):
     r = client.post("/api/v1/auth/register", json=USER)
     assert r.status_code == 201
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+@pytest.fixture
+def admin(client):
+    from sqlalchemy import select
+    from app.models import User
+    r = client.post("/api/v1/auth/register", json={"full_name": "Admin", "email": "admin@example.com",
+                                                    "password": "adminpass123"})
+    with client.Session() as s:
+        u = s.scalar(select(User).where(User.email == "admin@example.com"))
+        u.role = "admin"
+        s.commit()
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
