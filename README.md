@@ -93,3 +93,20 @@ Pages: `/` (landing / dashboard), `/register`, `/login`, `/profiles`, `/profiles
 - Open risk: SQLite ignores `FOR UPDATE`. With the 2 s ticker running, the free-seconds ledger drifted 6 s from the consultation counters in one run. With the ticker off they matched. Re-test on Postgres before trusting concurrent settlement.
 - Birthplace is manual (city presets + latitude/longitude); no place-search/geocoding provider is connected yet.
 - Auth: OTP verification screens are not built yet (OTP delivery is not wired on the backend either).
+
+## Phase 10 - astrology services
+
+All deterministic (Swiss Ephemeris + explicit rule tables); no AI is used and no classical citations are claimed.
+
+| Feature | Where | Cost to user |
+|---|---|---|
+| Panchang (tithi, nakshatra, yoga, karana, vara, sunrise/sunset; end times found by bisection) | `services/astrology/panchang.py`, `GET /horoscope/panchang` (public) | free |
+| Daily horoscope (Panchang + Moon/slow transits from the natal chart + running Dasha) | `services/horoscope/service.py`, `GET /horoscope/daily` | free |
+| Transits / Sade Sati / sign-change dates | `services/astrology/transits.py`, `GET /kundali/{id}/transits` | free |
+| Yogas and doshas (each result states its rule; stored in `yoga_results`/`dosha_results`) | `services/astrology/yogas.py`, `GET /kundali/{id}/yogas` | free |
+| Ashtakoota marriage matching + Manglik indicator | `services/astrology/matching.py`, `POST /matching` | free |
+| Saved reports: kundali, matching, 12-month transit | `POST /reports` (+ `/catalog`, list, get), table `reports` | wallet debit, once per idempotency key |
+
+Validation done: Panchang tithi end times compared with published Drik values (Diwali 2024, Rama Navami 2024; recalled from memory, tolerance 15 min), sunrise/sunset for Pune, ingress times bracketed to +/-2 minutes, internal consistency of the matching tables (Yoni symmetric, enemy pairs 0, Gana 9/9/9, Nadi pattern).
+NOT validated: the Vashya/Gana/Yoni scoring variants against reference software or a qualified astrologer; yoga/dosha rule definitions (variants exist, exceptions not applied).
+Report prices (`REPORT_PRICE_*_PAISE`) are placeholders. There is no refund flow specific to reports (admin wallet adjustment exists). `transit_snapshots` from the original spec was not built: transits are cheap to recompute and every report stores its own inputs and versions.

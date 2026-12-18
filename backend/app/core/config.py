@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     recharge_min_paise: int = 5000
     recharge_max_paise: int = 1_000_000
 
+    # Report prices in paise. PLACEHOLDERS - set your real pricing before launch.
+    report_price_kundali_paise: int = 9900
+    report_price_matching_paise: int = 14900
+    report_price_transit_paise: int = 7900
+
     jwt_secret: str = "dev-only-insecure-secret-change-me-0123456789"
     access_token_minutes: int = 15
     refresh_token_days: int = 30

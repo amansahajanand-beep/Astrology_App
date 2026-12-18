@@ -10,7 +10,10 @@ import type { Wallet } from "@/types/api";
 
 const NAV = [
   { href: "/", label: "Home" },
+  { href: "/horoscope", label: "Horoscope" },
   { href: "/astrologers", label: "Astrologers" },
+  { href: "/matching", label: "Matching" },
+  { href: "/reports", label: "Reports" },
   { href: "/profiles", label: "Birth profiles" },
   { href: "/consultations", label: "History" },
   { href: "/wallet", label: "Wallet" },
@@ -31,7 +34,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-50">
-      <header className="sticky top-0 z-20 border-b bg-white">
+      <header className="sticky top-0 z-20 border-b bg-white print:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
           <Link href="/" className="text-lg font-semibold text-indigo-700">Vedic AI</Link>
           {user && (
@@ -72,7 +75,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
       <div className="flex-1">{children}</div>
-      <footer className="border-t bg-white py-4 text-center text-xs text-gray-500">
+      <footer className="print:hidden border-t bg-white py-4 text-center text-xs text-gray-500">
         All astrologers are AI. Astrology offers perspective, not certainty, and is not a substitute for medical, legal or financial advice.
       </footer>
     </div>

@@ -52,3 +52,34 @@ export interface ConsultationSummary {
 }
 export interface ChatMsg { seq: number; role: "user" | "astrologer"; content: string; status: string; created_at: string }
 export interface ConsultationDetail extends ConsultationSummary { summary: string | null; messages: ChatMsg[] }
+
+// ---- Phase 10 ----
+export interface TimePair { utc: string; local: string }
+export interface Panchang {
+  date: string; timezone: string; evaluated_at: string; sunrise: TimePair | null; sunset: TimePair | null;
+  vara: { name: string; lord: string };
+  tithi: { number: number; name: string; paksha: string; ends_at: TimePair };
+  nakshatra: { name: string; pada: number; lord: string; ends_at: TimePair };
+  yoga: { number: number; name: string; ends_at: TimePair };
+  karana: { name: string; ends_at: TimePair };
+  sun_sign: string; moon_sign: string;
+}
+export interface SlowTransit { sign: string; house_from_moon: number; house_from_lagna: number; retrograde: boolean; focus: string }
+export interface SaturnStatus { house_from_moon: number; active: boolean; label: string | null; kind: string | null }
+export interface DailyHoroscope {
+  date: string; evaluated_at: string; panchang: Panchang;
+  natal: { lagna: string; moon_sign: string; moon_nakshatra: string };
+  moon_today: { sign: string; nakshatra: string; house_from_natal_moon: number; focus: string; traditional_rating: string; note: string };
+  slow_transits: Record<string, SlowTransit>; saturn_status: SaturnStatus;
+  dasha: { level: number; lords: string[]; start: string; end: string }[]; disclaimer: string;
+}
+export interface Koota { name: string; max: number; score: number; detail: string; note: string | null }
+export interface Finding { name: string; kind: string; present: boolean; rule: string; details: Record<string, unknown>; note: string | null }
+export interface MatchResult {
+  table_variant: string; total: number; max: number; band: string; kootas: Koota[];
+  groom_moon: { sign: string; nakshatra: string; pada: number }; bride_moon: { sign: string; nakshatra: string; pada: number };
+  manglik: { groom: Finding; bride: Finding }; people: { groom: string; bride: string }; notes: string[];
+}
+export interface CatalogItem { type: "kundali" | "matching" | "transit"; title: string; description: string; needs_partner: boolean; price_paise: number }
+export interface ReportRow { id: string; type: CatalogItem["type"]; title: string; profile_id: string; partner_profile_id: string | null; price_paise: number; created_at: string }
+export interface ReportFull extends ReportRow { payload: Record<string, any> }  // eslint-disable-line @typescript-eslint/no-explicit-any

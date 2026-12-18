@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
-from app.api.v1 import admin_ai, admin_payments, payments, admin_wallet, chat_ws, consultations, wallet, admin_knowledge, admin_personas, admin_rag, astrologers, auth, birth_profiles, health, kundali, users
+from app.api.v1 import horoscope, matching, reports, admin_ai, admin_payments, payments, admin_wallet, chat_ws, consultations, wallet, admin_knowledge, admin_personas, admin_rag, astrologers, auth, birth_profiles, health, kundali, users
 
 api_router = APIRouter()
-for r in (health, auth, users, birth_profiles, kundali, admin_knowledge, admin_rag, admin_ai, astrologers, admin_personas, wallet, consultations, chat_ws, admin_wallet, payments, admin_payments):
+for r in (health, auth, users, birth_profiles, kundali, admin_knowledge, admin_rag, admin_ai, astrologers, admin_personas, wallet, consultations, chat_ws, admin_wallet, payments, admin_payments, horoscope, matching, reports):
     api_router.include_router(r.router)
