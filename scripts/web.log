@@ -1,0 +1,16 @@
+
+> frontend@0.1.0 dev
+> next dev
+
+▲ Next.js 16.5.3 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.42:3000
+- Environments: .env.local
+✓ Ready in 1260ms
+✓ Running next.config.ts took 90ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: "\\\\?\\C:\\Users\\codebuzz\\vedic-astrology-platform\\frontend\\node_modules\\next\\dist\\esm\\client\\lib").
+  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: "\\\\?\\C:\\Users\\codebuzz\\vedic-astrology-platform\\frontend\\node_modules\\next\\dist\\client\\components\\styles").
+ GET / 200 in 1206ms (next.js: 453ms, application-code: 753ms)

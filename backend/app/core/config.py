@@ -1,0 +1,34 @@
+"""Central configuration, loaded from environment / .env."""
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_env: str = "development"
+    app_name: str = "Vedic AI Platform"
+    api_v1_prefix: str = "/api/v1"
+    cors_origins: str = "http://localhost:3000"
+    database_url: str = "postgresql+psycopg://vedic_app:CHANGE_ME@localhost:5432/vedic_platform"
+    redis_url: str = "redis://localhost:6379/0"
+
+    jwt_secret: str = "dev-only-insecure-secret-change-me-0123456789"
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    otp_ttl_minutes: int = 10
+    otp_max_attempts: int = 5
+    otp_max_per_hour: int = 5
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    s = Settings()
+    if s.app_env == "production" and (s.jwt_secret.startswith("dev-only") or len(s.jwt_secret) < 32):
+        raise RuntimeError("JWT_SECRET must be set to a strong random value in production")
+    return s

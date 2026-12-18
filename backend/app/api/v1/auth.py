@@ -1,0 +1,62 @@
+from fastapi import APIRouter, Depends, Request, status
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.core.database import get_db
+from app.models import User
+from app.schemas.auth import (LoginIn, MessageOut, OtpSendIn, OtpVerifyIn, PasswordResetConfirmIn,
+                              PasswordResetRequestIn, RefreshIn, RegisterIn, TokenOut)
+from app.services.auth import service
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _client(request: Request) -> tuple[str | None, str | None]:
+    return request.headers.get("user-agent"), request.client.host if request.client else None
+
+
+@router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
+def register(data: RegisterIn, request: Request, db: Session = Depends(get_db)):
+    user = service.register(db, data)
+    return service.issue_tokens(db, user, *_client(request))
+
+
+@router.post("/login", response_model=TokenOut)
+def login(data: LoginIn, request: Request, db: Session = Depends(get_db)):
+    user = service.authenticate(db, data.identifier, data.password)
+    return service.issue_tokens(db, user, *_client(request))
+
+
+@router.post("/refresh", response_model=TokenOut)
+def refresh(data: RefreshIn, request: Request, db: Session = Depends(get_db)):
+    return service.rotate_refresh(db, data.refresh_token, *_client(request))
+
+
+@router.post("/logout", response_model=MessageOut)
+def logout(data: RefreshIn, db: Session = Depends(get_db)):
+    service.revoke_refresh(db, data.refresh_token)
+    return MessageOut(message="Logged out")
+
+
+@router.post("/otp/send", response_model=MessageOut)
+def otp_send(data: OtpSendIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    service.send_verification_otp(db, user, data.channel)
+    return MessageOut(message="Code sent")
+
+
+@router.post("/otp/verify", response_model=MessageOut)
+def otp_verify(data: OtpVerifyIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    service.verify_otp(db, user, data.channel, data.code)
+    return MessageOut(message="Verified")
+
+
+@router.post("/password-reset/request", response_model=MessageOut)
+def pw_reset_request(data: PasswordResetRequestIn, db: Session = Depends(get_db)):
+    service.request_password_reset(db, data.identifier)
+    return MessageOut(message="If the account exists, a code has been sent")
+
+
+@router.post("/password-reset/confirm", response_model=MessageOut)
+def pw_reset_confirm(data: PasswordResetConfirmIn, db: Session = Depends(get_db)):
+    service.confirm_password_reset(db, data.identifier, data.code, data.new_password)
+    return MessageOut(message="Password updated")
