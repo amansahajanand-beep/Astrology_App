@@ -146,3 +146,20 @@ def test_reinstall_reclaim_gives_new_secret_when_enabled(client):
         assert client.get("/api/v1/wallet", headers=h_old).status_code == 401          # the old secret is dead
     finally:
         s.device_allow_reclaim = old
+
+
+def test_production_refuses_trust_mode_for_play_purchases(monkeypatch):
+    import pytest
+    from app.core import config
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET", "x" * 40)
+    monkeypatch.setenv("CORS_ORIGINS", "https://example.com")
+    monkeypatch.setenv("DATABASE_URL", "sqlite://")
+    monkeypatch.setenv("PLAY_VERIFY_MODE", "trust")
+    config.get_settings.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="PLAY_VERIFY_MODE"):
+            config.get_settings()
+    finally:
+        monkeypatch.undo()
+        config.get_settings.cache_clear()

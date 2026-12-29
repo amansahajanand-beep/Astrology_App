@@ -103,6 +103,11 @@ def test_production_config_is_strict(monkeypatch):
             get_settings()
         get_settings.cache_clear()
         monkeypatch.setenv("JWT_SECRET", "x" * 40)
+        monkeypatch.setenv("PLAY_VERIFY_MODE", "trust")
+        with pytest.raises(RuntimeError, match="PLAY_VERIFY_MODE"):
+            get_settings()
+        get_settings.cache_clear()
+        monkeypatch.setenv("PLAY_VERIFY_MODE", "google")
         assert get_settings().app_env == "production"
     finally:
         monkeypatch.undo()

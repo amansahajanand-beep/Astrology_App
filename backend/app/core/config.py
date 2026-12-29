@@ -92,4 +92,6 @@ def get_settings() -> Settings:
             raise RuntimeError("CORS_ORIGINS must be a list of https:// origins in production")
         if "CHANGE_ME" in s.database_url:
             raise RuntimeError("DATABASE_URL still contains the CHANGE_ME placeholder")
+        if s.play_verify_mode != "google":
+            raise RuntimeError("PLAY_VERIFY_MODE must be 'google' in production (trust mode lets anyone mint tokens)")
     return s
