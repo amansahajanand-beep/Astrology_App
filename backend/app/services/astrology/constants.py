@@ -45,4 +45,4 @@ ASPECT_HOUSES = {"Sun": [7], "Moon": [7], "Mercury": [7], "Venus": [7],
                  "Rahu": [5, 7, 9], "Ketu": [5, 7, 9]}
 
 # Divisional charts supported
-VARGAS = {"D1": 1, "D9": 9, "D10": 10}
+VARGAS = {f"D{n}": n for n in (1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60)}

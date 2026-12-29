@@ -27,7 +27,7 @@ def out(db: Session, c: Consultation, snap: billing.Snapshot | None = None) -> d
          "paid_seconds": c.paid_seconds, "charged_paise": c.charged_paise, "created_at": c.created_at,
          "ended_at": c.ended_at}
     if snap:
-        d |= {"seconds_left": snap.seconds_left, "balance_paise": snap.balance_paise, "free_seconds": snap.free_seconds}
+        d |= {"seconds_left": snap.seconds_left, "balance_paise": snap.balance_paise, "free_seconds": snap.free_seconds, "tokens": snap.tokens}
     return d
 
 

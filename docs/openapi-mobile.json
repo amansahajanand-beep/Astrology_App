@@ -1,0 +1,5136 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Vedic AI Platform",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/v1/health": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Health",
+    "description": "Liveness: the process is up.",
+    "operationId": "health_api_v1_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Health Api V1 Health Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/health/db": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Health Db",
+    "description": "Readiness: the database answers a query.",
+    "operationId": "health_db_api_v1_health_db_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Health Db Api V1 Health Db Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/health/billing": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Health Billing",
+    "description": "Monitor target. Unhealthy (503) when a live consultation has not been settled for >90 s, which means\nneither a connected client nor the sweeper is billing it. Exposes counts only.",
+    "operationId": "health_billing_api_v1_health_billing_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Health Billing Api V1 Health Billing Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/register": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Register",
+    "operationId": "register_api_v1_auth_register_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisterIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/device": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Device Login",
+    "description": "Guest identity for mobile apps (no email/phone/password). New device -> account + free trial + `device_secret`\n(returned once). Known device -> must send its secret. Returns the same tokens as /auth/login.",
+    "operationId": "device_login_api_v1_auth_device_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeviceAuthIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DeviceAuthOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Login",
+    "operationId": "login_api_v1_auth_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/refresh": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Refresh",
+    "operationId": "refresh_api_v1_auth_refresh_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RefreshIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/logout": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Logout",
+    "operationId": "logout_api_v1_auth_logout_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RefreshIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/otp/send": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Otp Send",
+    "operationId": "otp_send_api_v1_auth_otp_send_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OtpSendIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/otp/verify": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Otp Verify",
+    "operationId": "otp_verify_api_v1_auth_otp_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OtpVerifyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/auth/password-reset/request": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Pw Reset Request",
+    "operationId": "pw_reset_request_api_v1_auth_password_reset_request_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PasswordResetRequestIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/password-reset/confirm": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Pw Reset Confirm",
+    "operationId": "pw_reset_confirm_api_v1_auth_password_reset_confirm_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PasswordResetConfirmIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/users/me": {
+   "get": {
+    "tags": [
+     "users"
+    ],
+    "summary": "Me",
+    "operationId": "me_api_v1_users_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UserOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/me/consents": {
+   "get": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Consents",
+    "operationId": "consents_api_v1_users_me_consents_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Set Consent",
+    "operationId": "set_consent_api_v1_users_me_consents_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConsentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/me/export": {
+   "get": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Export",
+    "operationId": "export_api_v1_users_me_export_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/users/me/delete": {
+   "post": {
+    "tags": [
+     "privacy"
+    ],
+    "summary": "Delete Account",
+    "operationId": "delete_account_api_v1_users_me_delete_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeleteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/birth-profiles": {
+   "get": {
+    "tags": [
+     "birth-profiles"
+    ],
+    "summary": "List Profiles",
+    "operationId": "list_profiles_api_v1_birth_profiles_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/BirthProfileOut"
+         },
+         "type": "array",
+         "title": "Response List Profiles Api V1 Birth Profiles Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "birth-profiles"
+    ],
+    "summary": "Create Profile",
+    "operationId": "create_profile_api_v1_birth_profiles_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BirthProfileIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BirthProfileOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/birth-profiles/{profile_id}": {
+   "get": {
+    "tags": [
+     "birth-profiles"
+    ],
+    "summary": "Get Profile",
+    "operationId": "get_profile_api_v1_birth_profiles__profile_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BirthProfileOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "birth-profiles"
+    ],
+    "summary": "Update Profile",
+    "operationId": "update_profile_api_v1_birth_profiles__profile_id__put",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BirthProfileIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BirthProfileOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "birth-profiles"
+    ],
+    "summary": "Delete Profile",
+    "operationId": "delete_profile_api_v1_birth_profiles__profile_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/kundali/{profile_id}": {
+   "get": {
+    "tags": [
+     "kundali"
+    ],
+    "summary": "Get Kundali",
+    "description": "Full calculated chart (D1-D60 divisional charts, Ashtakavarga, nakshatras, aspects). Calculated once, then served from the DB.",
+    "operationId": "get_kundali_api_v1_kundali__profile_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/kundali/{profile_id}/ashtakavarga": {
+   "get": {
+    "tags": [
+     "kundali"
+    ],
+    "summary": "Get Ashtakavarga",
+    "description": "Bhinnashtakavarga per planet and Sarvashtakavarga, by sign and by house from the Lagna.",
+    "operationId": "get_ashtakavarga_api_v1_kundali__profile_id__ashtakavarga_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/kundali/{profile_id}/dasha": {
+   "get": {
+    "tags": [
+     "kundali"
+    ],
+    "summary": "Get Dasha",
+    "operationId": "get_dasha_api_v1_kundali__profile_id__dasha_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Profile Id"
+      }
+     },
+     {
+      "name": "level",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 3,
+       "minimum": 1,
+       "default": 2,
+       "title": "Level"
+      }
+     },
+     {
+      "name": "current_only",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Current Only"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/kundali/{profile_id}/yogas": {
+   "get": {
+    "tags": [
+     "kundali"
+    ],
+    "summary": "Get Yogas",
+    "description": "Rule-based yoga/dosha indicators, each with the exact rule applied. Persisted per rule version.",
+    "operationId": "get_yogas_api_v1_kundali__profile_id__yogas_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/kundali/{profile_id}/transits": {
+   "get": {
+    "tags": [
+     "kundali"
+    ],
+    "summary": "Get Transits",
+    "description": "Current (or given-time) planetary positions related to this natal chart (gochar).",
+    "operationId": "get_transits_api_v1_kundali__profile_id__transits_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Profile Id"
+      }
+     },
+     {
+      "name": "at",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "At"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/astrologers": {
+   "get": {
+    "tags": [
+     "astrologers"
+    ],
+    "summary": "List Astrologers",
+    "description": "Public marketplace listing: only enabled personas, ordered for display.",
+    "operationId": "list_astrologers_api_v1_astrologers_get",
+    "parameters": [
+     {
+      "name": "specialization",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Specialization"
+      }
+     },
+     {
+      "name": "language",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Language"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AstrologerPublic"
+         },
+         "title": "Response List Astrologers Api V1 Astrologers Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/astrologers/{slug}": {
+   "get": {
+    "tags": [
+     "astrologers"
+    ],
+    "summary": "Get Astrologer",
+    "operationId": "get_astrologer_api_v1_astrologers__slug__get",
+    "parameters": [
+     {
+      "name": "slug",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Slug"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AstrologerPublic"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/wallet": {
+   "get": {
+    "tags": [
+     "wallet"
+    ],
+    "summary": "My Wallet",
+    "operationId": "my_wallet_api_v1_wallet_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/wallet/transactions": {
+   "get": {
+    "tags": [
+     "wallet"
+    ],
+    "summary": "Transactions",
+    "operationId": "transactions_api_v1_wallet_transactions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Size"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Start",
+    "operationId": "start_api_v1_consultations_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StartIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "History",
+    "operationId": "history_api_v1_consultations_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 20,
+       "title": "Size"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}": {
+   "get": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Detail",
+    "operationId": "detail_api_v1_consultations__consultation_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}/messages": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Send Message",
+    "description": "Server-sent events stream of one validated AI answer. Same events as the WebSocket.",
+    "operationId": "send_message_api_v1_consultations__consultation_id__messages_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MessageIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}/end": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "End",
+    "operationId": "end_api_v1_consultations__consultation_id__end_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}/rating": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Rate",
+    "operationId": "rate_api_v1_consultations__consultation_id__rating_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RatingIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consultations/{consultation_id}/messages/{seq}/flag": {
+   "post": {
+    "tags": [
+     "consultations"
+    ],
+    "summary": "Flag Reply",
+    "description": "Report an AI reply for staff review. Only the consultation's owner can flag, and only astrologer replies.",
+    "operationId": "flag_reply_api_v1_consultations__consultation_id__messages__seq__flag_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "consultation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Consultation Id"
+      }
+     },
+     {
+      "name": "seq",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Seq"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FlagIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/payments/orders": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Create Order",
+    "description": "Create a Razorpay order for a wallet recharge. The client then opens Razorpay Checkout with these values.",
+    "operationId": "create_order_api_v1_payments_orders_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OrderIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/payments/verify": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Verify",
+    "operationId": "verify_api_v1_payments_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VerifyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/payments/play/packs": {
+   "get": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Play Packs",
+    "description": "Token packs the Android app may sell: product id -> tokens. Create the same product ids in Play Console.",
+    "operationId": "play_packs_api_v1_payments_play_packs_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/payments/play/verify": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Play Verify",
+    "description": "Credit tokens for a Google Play purchase. Safe to retry: a purchase token is credited exactly once.",
+    "operationId": "play_verify_api_v1_payments_play_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PlayVerifyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/payments/play/subscriptions": {
+   "get": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Play Subscription Plans",
+    "description": "Subscription plans the app may sell. Create the same product ids as subscriptions in Play Console.",
+    "operationId": "play_subscription_plans_api_v1_payments_play_subscriptions_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/payments/play/subscription": {
+   "get": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "My Subscription",
+    "operationId": "my_subscription_api_v1_payments_play_subscription_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/payments/play/subscription/verify": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Play Subscription Verify",
+    "description": "Start or renew a Google Play subscription and credit that period's tokens, exactly once per Play order.\nThe app calls this after buying, and again on app start / after a renewal (re-send the current purchase token).",
+    "operationId": "play_subscription_verify_api_v1_payments_play_subscription_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SubVerifyIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/payments": {
+   "get": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "My Payments",
+    "operationId": "my_payments_api_v1_payments_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/horoscope/panchang": {
+   "get": {
+    "tags": [
+     "horoscope"
+    ],
+    "summary": "Get Panchang",
+    "description": "Panchang for a place. Public. Latitudes beyond +/-66 are refused (sunrise is unreliable near the poles).",
+    "operationId": "get_panchang_api_v1_horoscope_panchang_get",
+    "parameters": [
+     {
+      "name": "latitude",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number",
+       "maximum": 66,
+       "minimum": -66,
+       "title": "Latitude"
+      }
+     },
+     {
+      "name": "longitude",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number",
+       "maximum": 180,
+       "minimum": -180,
+       "title": "Longitude"
+      }
+     },
+     {
+      "name": "timezone",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "Asia/Kolkata",
+       "title": "Timezone"
+      }
+     },
+     {
+      "name": "on",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "On"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/horoscope/daily": {
+   "get": {
+    "tags": [
+     "horoscope"
+    ],
+    "summary": "Get Daily",
+    "operationId": "get_daily_api_v1_horoscope_daily_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Profile Id"
+      }
+     },
+     {
+      "name": "on",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "On"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/matching": {
+   "post": {
+    "tags": [
+     "matching"
+    ],
+    "summary": "Run Matching",
+    "description": "Free Ashtakoota score for two of the user's saved profiles. A detailed saved report is a paid product.",
+    "operationId": "run_matching_api_v1_matching_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MatchIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ]
+   }
+  },
+  "/api/v1/reports/catalog": {
+   "get": {
+    "tags": [
+     "reports"
+    ],
+    "summary": "Catalog",
+    "operationId": "catalog_api_v1_reports_catalog_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/reports": {
+   "post": {
+    "tags": [
+     "reports"
+    ],
+    "summary": "Buy",
+    "operationId": "buy_api_v1_reports_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PurchaseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "reports"
+    ],
+    "summary": "My Reports",
+    "operationId": "my_reports_api_v1_reports_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 20,
+       "title": "Size"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/reports/{report_id}": {
+   "get": {
+    "tags": [
+     "reports"
+    ],
+    "summary": "Get Report",
+    "operationId": "get_report_api_v1_reports__report_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     },
+     {
+      "DeviceId": []
+     },
+     {
+      "DeviceSecret": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "report_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Report Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AdjustIn": {
+    "properties": {
+     "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "User Id"
+     },
+     "amount_paise": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "minimum": -10000000.0,
+      "title": "Amount Paise"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Note"
+     },
+     "idempotency_key": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 8,
+      "title": "Idempotency Key"
+     },
+     "kind": {
+      "type": "string",
+      "pattern": "^(adjustment|promo_credit)$",
+      "title": "Kind",
+      "default": "adjustment"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user_id",
+     "amount_paise",
+     "note",
+     "idempotency_key"
+    ],
+    "title": "AdjustIn"
+   },
+   "AskIn": {
+    "properties": {
+     "question": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 2,
+      "title": "Question"
+     },
+     "profile_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Profile Id"
+     },
+     "astrologer_slug": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Astrologer Slug"
+     }
+    },
+    "type": "object",
+    "required": [
+     "question"
+    ],
+    "title": "AskIn"
+   },
+   "AstrologerIn": {
+    "properties": {
+     "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{3,60}$",
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Title"
+     },
+     "avatar_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avatar Url"
+     },
+     "description": {
+      "type": "string",
+      "minLength": 10,
+      "title": "Description"
+     },
+     "specializations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Specializations"
+     },
+     "languages": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 10,
+      "minItems": 1,
+      "title": "Languages"
+     },
+     "intro": {
+      "type": "string",
+      "minLength": 10,
+      "title": "Intro"
+     },
+     "ai_disclosure": {
+      "type": "string",
+      "title": "Ai Disclosure"
+     },
+     "price_per_minute_paise": {
+      "type": "integer",
+      "maximum": 100000.0,
+      "minimum": 0.0,
+      "title": "Price Per Minute Paise"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "available",
+       "busy",
+       "offline"
+      ],
+      "title": "Status",
+      "default": "available"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active",
+      "default": true
+     },
+     "sort_order": {
+      "type": "integer",
+      "title": "Sort Order",
+      "default": 100
+     },
+     "instructions": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 30,
+      "title": "Instructions"
+     },
+     "preferred_topics": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Preferred Topics",
+      "default": []
+     },
+     "model_tier": {
+      "anyOf": [
+       {
+        "type": "string",
+        "const": "escalation"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Tier"
+     }
+    },
+    "type": "object",
+    "required": [
+     "slug",
+     "name",
+     "title",
+     "description",
+     "specializations",
+     "languages",
+     "intro",
+     "ai_disclosure",
+     "price_per_minute_paise",
+     "instructions"
+    ],
+    "title": "AstrologerIn"
+   },
+   "AstrologerPatch": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "avatar_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avatar Url"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 10
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "specializations": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 8,
+        "minItems": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Specializations"
+     },
+     "languages": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 10,
+        "minItems": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Languages"
+     },
+     "intro": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 10
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Intro"
+     },
+     "ai_disclosure": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ai Disclosure"
+     },
+     "price_per_minute_paise": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price Per Minute Paise"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "available",
+         "busy",
+         "offline"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "is_active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Active"
+     },
+     "sort_order": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sort Order"
+     },
+     "preferred_topics": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preferred Topics"
+     },
+     "model_tier": {
+      "anyOf": [
+       {
+        "type": "string",
+        "const": "escalation"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Tier"
+     }
+    },
+    "type": "object",
+    "title": "AstrologerPatch"
+   },
+   "AstrologerPublic": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "avatar_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avatar Url"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "specializations": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Specializations"
+     },
+     "languages": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Languages"
+     },
+     "intro": {
+      "type": "string",
+      "title": "Intro"
+     },
+     "ai_disclosure": {
+      "type": "string",
+      "title": "Ai Disclosure"
+     },
+     "price_per_minute_paise": {
+      "type": "integer",
+      "title": "Price Per Minute Paise"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "is_ai": {
+      "type": "boolean",
+      "title": "Is Ai",
+      "readOnly": true
+     },
+     "price_per_minute_inr": {
+      "type": "number",
+      "title": "Price Per Minute Inr",
+      "readOnly": true
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "slug",
+     "name",
+     "title",
+     "avatar_url",
+     "description",
+     "specializations",
+     "languages",
+     "intro",
+     "ai_disclosure",
+     "price_per_minute_paise",
+     "status",
+     "is_ai",
+     "price_per_minute_inr"
+    ],
+    "title": "AstrologerPublic",
+    "description": "Everything a user may see. Deliberately excludes prompts and settings."
+   },
+   "BirthProfileIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "gender": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "male",
+         "female",
+         "other"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gender"
+     },
+     "date_of_birth": {
+      "type": "string",
+      "format": "date",
+      "title": "Date Of Birth"
+     },
+     "time_of_birth": {
+      "type": "string",
+      "format": "time",
+      "title": "Time Of Birth"
+     },
+     "time_accuracy": {
+      "type": "string",
+      "enum": [
+       "exact",
+       "approx",
+       "unknown"
+      ],
+      "title": "Time Accuracy",
+      "default": "exact"
+     },
+     "place_name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Place Name"
+     },
+     "latitude": {
+      "type": "number",
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Longitude"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone",
+      "description": "IANA timezone name at the birthplace, e.g. Asia/Kolkata"
+     },
+     "ambiguous_time_fold": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "enum": [
+         0,
+         1
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ambiguous Time Fold"
+     },
+     "is_default": {
+      "type": "boolean",
+      "title": "Is Default",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "date_of_birth",
+     "time_of_birth",
+     "place_name",
+     "latitude",
+     "longitude",
+     "timezone"
+    ],
+    "title": "BirthProfileIn"
+   },
+   "BirthProfileOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "gender": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gender"
+     },
+     "date_of_birth": {
+      "type": "string",
+      "format": "date",
+      "title": "Date Of Birth"
+     },
+     "time_of_birth": {
+      "type": "string",
+      "format": "time",
+      "title": "Time Of Birth"
+     },
+     "time_accuracy": {
+      "type": "string",
+      "title": "Time Accuracy"
+     },
+     "place_name": {
+      "type": "string",
+      "title": "Place Name"
+     },
+     "latitude": {
+      "type": "number",
+      "title": "Latitude"
+     },
+     "longitude": {
+      "type": "number",
+      "title": "Longitude"
+     },
+     "timezone": {
+      "type": "string",
+      "title": "Timezone"
+     },
+     "utc_offset_minutes": {
+      "type": "integer",
+      "title": "Utc Offset Minutes"
+     },
+     "birth_datetime_utc": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Birth Datetime Utc"
+     },
+     "is_default": {
+      "type": "boolean",
+      "title": "Is Default"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "gender",
+     "date_of_birth",
+     "time_of_birth",
+     "time_accuracy",
+     "place_name",
+     "latitude",
+     "longitude",
+     "timezone",
+     "utc_offset_minutes",
+     "birth_datetime_utc",
+     "is_default",
+     "created_at"
+    ],
+    "title": "BirthProfileOut"
+   },
+   "Body_upload_document_api_v1_admin_knowledge_sources__source_id__documents_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "en"
+     },
+     "default_topic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default Topic"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file",
+     "title"
+    ],
+    "title": "Body_upload_document_api_v1_admin_knowledge_sources__source_id__documents_post"
+   },
+   "ChunkOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "document_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Document Id"
+     },
+     "source_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Source Id"
+     },
+     "ordinal": {
+      "type": "integer",
+      "title": "Ordinal"
+     },
+     "section_heading": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Section Heading"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "topic": {
+      "type": "string",
+      "title": "Topic"
+     },
+     "tags": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Tags"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "tradition": {
+      "type": "string",
+      "title": "Tradition"
+     },
+     "source_reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Reference"
+     },
+     "interpretation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interpretation"
+     },
+     "applicability_conditions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applicability Conditions"
+     },
+     "review_status": {
+      "type": "string",
+      "title": "Review Status"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "document_id",
+     "source_id",
+     "ordinal",
+     "section_heading",
+     "text",
+     "topic",
+     "tags",
+     "language",
+     "tradition",
+     "source_reference",
+     "interpretation",
+     "applicability_conditions",
+     "review_status",
+     "version"
+    ],
+    "title": "ChunkOut"
+   },
+   "ChunkPatch": {
+    "properties": {
+     "text": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "topic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Topic"
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tags"
+     },
+     "source_reference": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Reference"
+     },
+     "interpretation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interpretation"
+     },
+     "applicability_conditions": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applicability Conditions"
+     }
+    },
+    "type": "object",
+    "title": "ChunkPatch"
+   },
+   "ConflictIn": {
+    "properties": {
+     "chunk_a_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Chunk A Id"
+     },
+     "chunk_b_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Chunk B Id"
+     },
+     "description": {
+      "type": "string",
+      "minLength": 5,
+      "title": "Description"
+     }
+    },
+    "type": "object",
+    "required": [
+     "chunk_a_id",
+     "chunk_b_id",
+     "description"
+    ],
+    "title": "ConflictIn"
+   },
+   "ConflictOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "chunk_a_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Chunk A Id"
+     },
+     "chunk_b_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Chunk B Id"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "resolution": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Resolution"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "chunk_a_id",
+     "chunk_b_id",
+     "description",
+     "status",
+     "resolution",
+     "created_at"
+    ],
+    "title": "ConflictOut"
+   },
+   "ConflictResolveIn": {
+    "properties": {
+     "resolution": {
+      "type": "string",
+      "minLength": 5,
+      "title": "Resolution"
+     }
+    },
+    "type": "object",
+    "required": [
+     "resolution"
+    ],
+    "title": "ConflictResolveIn"
+   },
+   "ConsentIn": {
+    "properties": {
+     "purpose": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Purpose"
+     },
+     "granted": {
+      "type": "boolean",
+      "title": "Granted"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose",
+     "granted"
+    ],
+    "title": "ConsentIn"
+   },
+   "DeleteIn": {
+    "properties": {
+     "password": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 128
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Password",
+      "description": "Accounts with a password"
+     },
+     "device_secret": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 128
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Device Secret",
+      "description": "Guest (device) accounts: the secret from /auth/device"
+     },
+     "confirm": {
+      "type": "string",
+      "maxLength": 20,
+      "title": "Confirm",
+      "description": "Must be the word \"DELETE\""
+     }
+    },
+    "type": "object",
+    "required": [
+     "confirm"
+    ],
+    "title": "DeleteIn"
+   },
+   "DeviceAuthIn": {
+    "properties": {
+     "device_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 8,
+      "pattern": "^[A-Za-z0-9._:\\-]+$",
+      "title": "Device Id"
+     },
+     "device_secret": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Device Secret"
+     },
+     "full_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Full Name"
+     },
+     "referral_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 12
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Referral Code"
+     },
+     "platform": {
+      "type": "string",
+      "maxLength": 20,
+      "title": "Platform",
+      "default": "android"
+     },
+     "app_version": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "App Version"
+     },
+     "accepted_terms": {
+      "type": "boolean",
+      "title": "Accepted Terms",
+      "default": false
+     },
+     "accepted_ai_disclosure": {
+      "type": "boolean",
+      "title": "Accepted Ai Disclosure",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "device_id"
+    ],
+    "title": "DeviceAuthIn",
+    "description": "Mobile guest identity. First call: omit device_secret (and accept the terms) to create the account.\nLater calls: send the device_secret the server returned the first time."
+   },
+   "DeviceAuthOut": {
+    "properties": {
+     "access_token": {
+      "type": "string",
+      "title": "Access Token"
+     },
+     "refresh_token": {
+      "type": "string",
+      "title": "Refresh Token"
+     },
+     "token_type": {
+      "type": "string",
+      "title": "Token Type",
+      "default": "bearer"
+     },
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In"
+     },
+     "user_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "User Id"
+     },
+     "is_new": {
+      "type": "boolean",
+      "title": "Is New"
+     },
+     "device_secret": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Device Secret"
+     }
+    },
+    "type": "object",
+    "required": [
+     "access_token",
+     "refresh_token",
+     "expires_in",
+     "user_id",
+     "is_new"
+    ],
+    "title": "DeviceAuthOut"
+   },
+   "DocumentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "source_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Source Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "char_count": {
+      "type": "integer",
+      "title": "Char Count"
+     },
+     "default_topic": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Default Topic"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "source_id",
+     "title",
+     "filename",
+     "language",
+     "char_count",
+     "default_topic",
+     "created_at"
+    ],
+    "title": "DocumentOut"
+   },
+   "EvalCase": {
+    "properties": {
+     "query": {
+      "type": "string",
+      "title": "Query"
+     },
+     "relevant": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "title": "Relevant"
+     }
+    },
+    "type": "object",
+    "required": [
+     "query",
+     "relevant"
+    ],
+    "title": "EvalCase"
+   },
+   "EvalIn": {
+    "properties": {
+     "cases": {
+      "items": {
+       "$ref": "#/components/schemas/EvalCase"
+      },
+      "type": "array",
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Cases"
+     },
+     "k": {
+      "type": "integer",
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "K",
+      "default": 5
+     }
+    },
+    "type": "object",
+    "required": [
+     "cases"
+    ],
+    "title": "EvalIn"
+   },
+   "FlagIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "enum": [
+       "inaccurate",
+       "harmful",
+       "inappropriate",
+       "other"
+      ],
+      "title": "Reason"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "FlagIn"
+   },
+   "FlagReview": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "actioned",
+       "dismissed"
+      ],
+      "title": "Status"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 3,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "note"
+    ],
+    "title": "FlagReview"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "IngestOut": {
+    "properties": {
+     "document": {
+      "$ref": "#/components/schemas/DocumentOut"
+     },
+     "chunk_count": {
+      "type": "integer",
+      "title": "Chunk Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "document",
+     "chunk_count"
+    ],
+    "title": "IngestOut"
+   },
+   "LicenseIn": {
+    "properties": {
+     "license_status": {
+      "type": "string",
+      "enum": [
+       "unverified",
+       "permitted",
+       "public_domain_verified",
+       "restricted",
+       "rejected"
+      ],
+      "title": "License Status"
+     },
+     "license_basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "License Basis"
+     },
+     "license_evidence_ref": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "License Evidence Ref"
+     }
+    },
+    "type": "object",
+    "required": [
+     "license_status"
+    ],
+    "title": "LicenseIn"
+   },
+   "LoginIn": {
+    "properties": {
+     "identifier": {
+      "type": "string",
+      "maxLength": 320,
+      "minLength": 3,
+      "title": "Identifier"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "identifier",
+     "password"
+    ],
+    "title": "LoginIn"
+   },
+   "MatchIn": {
+    "properties": {
+     "groom_profile_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Groom Profile Id"
+     },
+     "bride_profile_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Bride Profile Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "groom_profile_id",
+     "bride_profile_id"
+    ],
+    "title": "MatchIn"
+   },
+   "MessageIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     },
+     "client_msg_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Msg Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "MessageIn"
+   },
+   "MessageOut": {
+    "properties": {
+     "message": {
+      "type": "string",
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "message"
+    ],
+    "title": "MessageOut"
+   },
+   "OrderIn": {
+    "properties": {
+     "amount_paise": {
+      "type": "integer",
+      "exclusiveMinimum": 0.0,
+      "title": "Amount Paise"
+     }
+    },
+    "type": "object",
+    "required": [
+     "amount_paise"
+    ],
+    "title": "OrderIn"
+   },
+   "OtpSendIn": {
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "email",
+       "sms"
+      ],
+      "title": "Channel"
+     }
+    },
+    "type": "object",
+    "required": [
+     "channel"
+    ],
+    "title": "OtpSendIn"
+   },
+   "OtpVerifyIn": {
+    "properties": {
+     "channel": {
+      "type": "string",
+      "enum": [
+       "email",
+       "sms"
+      ],
+      "title": "Channel"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{6}$",
+      "title": "Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "channel",
+     "code"
+    ],
+    "title": "OtpVerifyIn"
+   },
+   "Page_ChunkOut_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ChunkOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "page",
+     "size"
+    ],
+    "title": "Page[ChunkOut]"
+   },
+   "Page_ConflictOut_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ConflictOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "page",
+     "size"
+    ],
+    "title": "Page[ConflictOut]"
+   },
+   "Page_SourceOut_": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SourceOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "page": {
+      "type": "integer",
+      "title": "Page"
+     },
+     "size": {
+      "type": "integer",
+      "title": "Size"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "page",
+     "size"
+    ],
+    "title": "Page[SourceOut]"
+   },
+   "PasswordResetConfirmIn": {
+    "properties": {
+     "identifier": {
+      "type": "string",
+      "title": "Identifier"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{6}$",
+      "title": "Code"
+     },
+     "new_password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 8,
+      "title": "New Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "identifier",
+     "code",
+     "new_password"
+    ],
+    "title": "PasswordResetConfirmIn"
+   },
+   "PasswordResetRequestIn": {
+    "properties": {
+     "identifier": {
+      "type": "string",
+      "maxLength": 320,
+      "minLength": 3,
+      "title": "Identifier"
+     }
+    },
+    "type": "object",
+    "required": [
+     "identifier"
+    ],
+    "title": "PasswordResetRequestIn"
+   },
+   "PlayVerifyIn": {
+    "properties": {
+     "product_id": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Product Id"
+     },
+     "purchase_token": {
+      "type": "string",
+      "maxLength": 4096,
+      "minLength": 10,
+      "title": "Purchase Token"
+     },
+     "tokens": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100000.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tokens"
+     }
+    },
+    "type": "object",
+    "required": [
+     "product_id",
+     "purchase_token"
+    ],
+    "title": "PlayVerifyIn"
+   },
+   "PurchaseIn": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "kundali",
+       "matching",
+       "transit"
+      ],
+      "title": "Type"
+     },
+     "profile_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Profile Id"
+     },
+     "partner_profile_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Partner Profile Id"
+     },
+     "idempotency_key": {
+      "type": "string",
+      "maxLength": 64,
+      "minLength": 8,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "title": "Idempotency Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "profile_id",
+     "idempotency_key"
+    ],
+    "title": "PurchaseIn"
+   },
+   "RatingIn": {
+    "properties": {
+     "stars": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Stars"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stars"
+    ],
+    "title": "RatingIn"
+   },
+   "RefreshIn": {
+    "properties": {
+     "refresh_token": {
+      "type": "string",
+      "title": "Refresh Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "refresh_token"
+    ],
+    "title": "RefreshIn"
+   },
+   "RefundIn": {
+    "properties": {
+     "amount_paise": {
+      "type": "integer",
+      "exclusiveMinimum": 0.0,
+      "title": "Amount Paise"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Reason"
+     },
+     "idempotency_key": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 8,
+      "title": "Idempotency Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "amount_paise",
+     "reason",
+     "idempotency_key"
+    ],
+    "title": "RefundIn"
+   },
+   "RegisterIn": {
+    "properties": {
+     "full_name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Full Name"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "email"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 8,
+      "title": "Password"
+     },
+     "referral_code": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 12
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Referral Code"
+     },
+     "accepted_terms": {
+      "type": "boolean",
+      "title": "Accepted Terms",
+      "default": false
+     },
+     "accepted_ai_disclosure": {
+      "type": "boolean",
+      "title": "Accepted Ai Disclosure",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "full_name",
+     "password"
+    ],
+    "title": "RegisterIn"
+   },
+   "ReviewIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "approved",
+       "rejected",
+       "disputed"
+      ],
+      "title": "Status"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "ReviewIn"
+   },
+   "ReviewOut": {
+    "properties": {
+     "chunk_version": {
+      "type": "integer",
+      "title": "Chunk Version"
+     },
+     "reviewer_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Reviewer Id"
+     },
+     "from_status": {
+      "type": "string",
+      "title": "From Status"
+     },
+     "to_status": {
+      "type": "string",
+      "title": "To Status"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "chunk_version",
+     "reviewer_id",
+     "from_status",
+     "to_status",
+     "notes",
+     "created_at"
+    ],
+    "title": "ReviewOut"
+   },
+   "RoutePatch": {
+    "properties": {
+     "model_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Id"
+     },
+     "input_price_per_million": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Input Price Per Million"
+     },
+     "output_price_per_million": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Output Price Per Million"
+     },
+     "temperature": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 2.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Temperature"
+     },
+     "max_output_tokens": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 8192.0,
+        "minimum": 50.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Output Tokens"
+     },
+     "enabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Enabled"
+     }
+    },
+    "type": "object",
+    "title": "RoutePatch"
+   },
+   "SearchIn": {
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 2,
+      "title": "Query"
+     },
+     "k": {
+      "type": "integer",
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "K",
+      "default": 6
+     },
+     "preferred_topics": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Preferred Topics",
+      "default": []
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     },
+     "tradition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tradition"
+     }
+    },
+    "type": "object",
+    "required": [
+     "query"
+    ],
+    "title": "SearchIn"
+   },
+   "SourceIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "traditional_author": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Traditional Author"
+     },
+     "edition": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Edition"
+     },
+     "language": {
+      "type": "string",
+      "maxLength": 10,
+      "title": "Language",
+      "default": "en"
+     },
+     "tradition": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Tradition",
+      "default": "parashari"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "title": "SourceIn"
+   },
+   "SourceOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "traditional_author": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Traditional Author"
+     },
+     "edition": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Edition"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "tradition": {
+      "type": "string",
+      "title": "Tradition"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "license_status": {
+      "type": "string",
+      "title": "License Status"
+     },
+     "license_basis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "License Basis"
+     },
+     "license_evidence_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "License Evidence Ref"
+     },
+     "license_verified_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "License Verified At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "traditional_author",
+     "edition",
+     "language",
+     "tradition",
+     "notes",
+     "license_status",
+     "license_basis",
+     "license_evidence_ref",
+     "license_verified_at"
+    ],
+    "title": "SourceOut"
+   },
+   "StartIn": {
+    "properties": {
+     "astrologer_slug": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 3,
+      "title": "Astrologer Slug"
+     },
+     "birth_profile_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Birth Profile Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "astrologer_slug",
+     "birth_profile_id"
+    ],
+    "title": "StartIn"
+   },
+   "SubVerifyIn": {
+    "properties": {
+     "product_id": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Product Id"
+     },
+     "purchase_token": {
+      "type": "string",
+      "maxLength": 4096,
+      "minLength": 10,
+      "title": "Purchase Token"
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id"
+     },
+     "tokens": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 100000.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tokens"
+     }
+    },
+    "type": "object",
+    "required": [
+     "product_id",
+     "purchase_token"
+    ],
+    "title": "SubVerifyIn"
+   },
+   "TokenOut": {
+    "properties": {
+     "access_token": {
+      "type": "string",
+      "title": "Access Token"
+     },
+     "refresh_token": {
+      "type": "string",
+      "title": "Refresh Token"
+     },
+     "token_type": {
+      "type": "string",
+      "title": "Token Type",
+      "default": "bearer"
+     },
+     "expires_in": {
+      "type": "integer",
+      "title": "Expires In"
+     }
+    },
+    "type": "object",
+    "required": [
+     "access_token",
+     "refresh_token",
+     "expires_in"
+    ],
+    "title": "TokenOut"
+   },
+   "UserOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
+     },
+     "full_name": {
+      "type": "string",
+      "title": "Full Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "email_verified": {
+      "type": "boolean",
+      "title": "Email Verified"
+     },
+     "phone_verified": {
+      "type": "boolean",
+      "title": "Phone Verified"
+     },
+     "referral_code": {
+      "type": "string",
+      "title": "Referral Code"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "email",
+     "phone",
+     "full_name",
+     "role",
+     "email_verified",
+     "phone_verified",
+     "referral_code",
+     "created_at"
+    ],
+    "title": "UserOut"
+   },
+   "UserPatch": {
+    "properties": {
+     "is_active": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Active"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "user",
+         "support",
+         "reviewer",
+         "admin"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 5,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "UserPatch"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "VerifyIn": {
+    "properties": {
+     "razorpay_order_id": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Razorpay Order Id"
+     },
+     "razorpay_payment_id": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Razorpay Payment Id"
+     },
+     "razorpay_signature": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Razorpay Signature"
+     }
+    },
+    "type": "object",
+    "required": [
+     "razorpay_order_id",
+     "razorpay_payment_id",
+     "razorpay_signature"
+    ],
+    "title": "VerifyIn"
+   },
+   "app__api__v1__admin_ai__PromptIn": {
+    "properties": {
+     "content": {
+      "type": "string",
+      "minLength": 50,
+      "title": "Content"
+     }
+    },
+    "type": "object",
+    "required": [
+     "content"
+    ],
+    "title": "PromptIn"
+   },
+   "app__schemas__persona__PromptIn": {
+    "properties": {
+     "instructions": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 30,
+      "title": "Instructions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "instructions"
+    ],
+    "title": "PromptIn"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
+   },
+   "DeviceId": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-Device-Id"
+   },
+   "DeviceSecret": {
+    "type": "apiKey",
+    "in": "header",
+    "name": "X-Device-Secret"
+   }
+  }
+ }
+}

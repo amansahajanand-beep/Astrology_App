@@ -222,12 +222,12 @@ def handle_webhook(db: Session, event_id: str, event: dict) -> str:
 def ledger_integrity(db: Session) -> list[dict]:
     """Every wallet balance must equal the sum of its ledger entries (and the free pool likewise)."""
     bad = []
-    sums = {w: (a, f) for w, a, f in db.execute(select(
-        WalletTransaction.wallet_id, func.sum(WalletTransaction.amount_paise), func.sum(WalletTransaction.free_seconds_delta)
+    sums = {w: (a, f, t) for w, a, f, t in db.execute(select(
+        WalletTransaction.wallet_id, func.sum(WalletTransaction.amount_paise), func.sum(WalletTransaction.free_seconds_delta), func.sum(WalletTransaction.tokens_delta)
     ).group_by(WalletTransaction.wallet_id))}
     for w in db.scalars(select(Wallet)):
-        a, f = sums.get(w.id, (0, 0))
-        if int(a or 0) != w.balance_paise or int(f or 0) != w.free_seconds:
+        a, f, t = sums.get(w.id, (0, 0, 0))
+        if int(a or 0) != w.balance_paise or int(f or 0) != w.free_seconds or int(t or 0) != w.tokens:
             bad.append({"wallet_id": str(w.id), "balance": w.balance_paise, "ledger_sum": int(a or 0),
                         "free": w.free_seconds, "free_ledger_sum": int(f or 0)})
     return bad

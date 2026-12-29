@@ -52,6 +52,7 @@ export default function ProfilesPage() {
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link href={`/kundali/${p.id}`} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">View Kundali</Link>
+              <Link href={`/profiles/${p.id}/edit`} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">Edit</Link>
               {!p.is_default && <Button variant="secondary" onClick={() => makeDefault(p)}>Make default</Button>}
               <Button variant="ghost" onClick={() => remove(p)}>Delete</Button>
             </div>

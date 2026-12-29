@@ -255,3 +255,26 @@ def test_report_ownership_and_bad_keys(client, auth):
     assert client.post("/api/v1/reports", headers=h2, json={"type": "kundali", "profile_id": pid, "idempotency_key": "zzzzzzzz9999"}).status_code == 404
     assert client.post("/api/v1/reports", headers=auth, json={"type": "kundali", "profile_id": pid, "idempotency_key": "short"}).status_code == 422
     assert client.post("/api/v1/reports", headers=auth, json={"type": "nope", "profile_id": pid, "idempotency_key": "abcdefgh1234"}).status_code == 422
+
+
+def test_every_yoga_and_dosha_has_a_meaning_and_new_rules_exist():
+    res = yogas.analyse(CHART)
+    names = {r["name"] for r in res["yogas"] + res["doshas"]}
+    assert all(r["meaning"] and r["rule"] for r in res["yogas"] + res["doshas"])
+    assert {"Sunapha yoga", "Dhana yoga (2nd and 11th lords)", "Guru Chandal dosha", "Pitru dosha"} <= names
+    ks = next(r for r in res["doshas"] if r["name"] == "Kaal Sarp dosha")
+    assert ks["present"] == (ks["details"]["type"] is not None)
+
+
+def test_year_question_adds_dasha_and_transit_facts_for_that_year():
+    from datetime import UTC, datetime
+    from app.services.ai import chart_context as cc, prompts
+    from app.services.astrology.engine import compute_chart
+    birth = datetime(1995, 6, 15, 6, 30, tzinfo=UTC)
+    ch = compute_chart(birth, 23.0, 72.5)
+    now = datetime(2026, 12, 26, tzinfo=UTC)
+    with_year = cc.build_chart_facts(ch, birth, ["general"], now, "exact", "How will be my 2029?")
+    assert "Facts for the year 2029" in with_year and "Mid-2029 transits" in with_year
+    assert "Facts for the year" not in cc.build_chart_facts(ch, birth, ["general"], now, "exact", "How is my career?")
+    assert cc.target_years("what about 1999 or 2150?", now) == []        # outside the sensible window
+    assert "Bottom line" in prompts.BASE_PROMPT_V1

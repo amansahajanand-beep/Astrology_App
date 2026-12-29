@@ -1,6 +1,8 @@
 """Selects only the chart facts relevant to the question's intent (token-efficient, no full-chart dumps)."""
-from datetime import datetime
+import re
+from datetime import UTC, datetime
 
+from app.services.astrology import transits
 from app.services.astrology.dasha import compute_dasha, current_periods
 
 # topic -> (houses, extra planets, varga)
@@ -28,6 +30,36 @@ def detect_intents(question: str) -> list[str]:
     return found or ["general"]
 
 
+def target_years(question: str, now: datetime) -> list[int]:
+    """Years the user asks about (e.g. 'how will 2029 be'), limited to a sensible window around today."""
+    ys = [int(y) for y in re.findall(r"\b(20\d{2})\b", question)]
+    return sorted({y for y in ys if now.year - 1 <= y <= now.year + 30})[:2]
+
+
+def year_facts(chart: dict, periods: list[dict], year: int) -> list[str]:
+    """Dasha periods running during `year` plus the slow-planet transits that year, so a year question is answerable."""
+    start, end = datetime(year, 1, 1, tzinfo=UTC), datetime(year + 1, 1, 1, tzinfo=UTC)
+    s_iso, e_iso = start.isoformat(), end.isoformat()
+    out = [f"Facts for the year {year}:"]
+    for lvl, name in ((1, "Mahadasha"), (2, "Antardasha")):
+        rows = [p for p in periods if p["level"] == lvl and p["start"] < e_iso and p["end"] > s_iso]
+        if rows:
+            out.append(f"  {name} during {year}: " + "; ".join(
+                f"{' > '.join(p['lords'])} ({max(p['start'], s_iso)[:10]} to {min(p['end'], e_iso)[:10]})" for p in rows))
+    mid = transits.gochar(chart, datetime(year, 7, 1, tzinfo=UTC))
+    out.append(f"  Mid-{year} transits (house from natal Moon / from Lagna): " + ", ".join(
+        f"{n} in {mid['planets'][n]['sign']} ({mid['planets'][n]['house_from_moon']}/{mid['planets'][n]['house_from_lagna']})"
+        for n in ("Jupiter", "Saturn", "Rahu", "Ketu")))
+    ss = mid["saturn_status"]
+    if ss["active"]:
+        out.append(f"  Saturn status in mid-{year}: {ss['label']}")
+    ev = transits.ingress_events(start, 365)
+    if ev:
+        out.append(f"  Sign changes in {year}: " + "; ".join(
+            f"{e['planet']} {e['from_sign']} to {e['to_sign']} on {e['at'][:10]}" for e in ev))
+    return out
+
+
 def _p(name, d):
     r = " (retrograde)" if d["retrograde"] else ""
     dig = f", {d['dignity']}" if d.get("dignity") else ""
@@ -36,7 +68,7 @@ def _p(name, d):
 
 
 def build_chart_facts(chart: dict, birth_utc: datetime, intents: list[str], now: datetime,
-                      time_accuracy: str = "exact") -> str:
+                      time_accuracy: str = "exact", question: str = "") -> str:
     pl, asc = chart["planets"], chart["ascendant"]
     houses, planets, vargas = [], [], []
     for t in intents[:3]:
@@ -65,6 +97,8 @@ def build_chart_facts(chart: dict, birth_utc: datetime, intents: list[str], now:
     names = {1: "Mahadasha", 2: "Antardasha", 3: "Pratyantardasha"}
     lines.append("Current Vimshottari periods: " + "; ".join(
         f"{names[l]} {cur[l]['lords'][-1]} (until {cur[l]['end'][:10]})" for l in (1, 2, 3) if l in cur))
+    for y in target_years(question, now):
+        lines += year_facts(chart, periods, y)
     if time_accuracy != "exact":
         lines.append("NOTE: birth time is not exact; Ascendant, houses, D9/D10 and dasha timing are uncertain.")
     return "\n".join(lines)

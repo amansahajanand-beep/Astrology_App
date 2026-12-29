@@ -88,8 +88,8 @@ class GeminiClient:
                     gen.text += part["text"]
                     yield part["text"]
 
-    def generate(self, *a, **kw) -> Generation:
-        gen = Generation()
+    def generate(self, *a, gen: Generation | None = None, **kw) -> Generation:
+        gen = gen if gen is not None else Generation()  # caller may pass its own so partial output survives errors
         for _ in self.stream(*a, gen=gen, **kw):
             pass
         return gen

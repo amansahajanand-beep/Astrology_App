@@ -25,11 +25,18 @@ def _profile(db: Session, user: User, pid: uuid.UUID) -> BirthProfile:
 
 @router.get("/{profile_id}")
 def get_kundali(profile_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Full calculated chart (D1/D9/D10, nakshatras, aspects). Calculated once, then served from the DB."""
+    """Full calculated chart (D1-D60 divisional charts, Ashtakavarga, nakshatras, aspects). Calculated once, then served from the DB."""
     p = _profile(db, user, profile_id)
     row = get_or_create_chart(db, p)
     return {"chart_id": row.id, "profile_id": p.id, "birth_datetime_utc": p.birth_datetime_utc,
             "warnings": warnings_for(p, row.chart), "chart": row.chart}
+
+
+@router.get("/{profile_id}/ashtakavarga")
+def get_ashtakavarga(profile_id: uuid.UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Bhinnashtakavarga per planet and Sarvashtakavarga, by sign and by house from the Lagna."""
+    row = get_or_create_chart(db, _profile(db, user, profile_id))
+    return row.chart["ashtakavarga"]
 
 
 @router.get("/{profile_id}/dasha")

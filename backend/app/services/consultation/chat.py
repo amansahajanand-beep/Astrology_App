@@ -17,7 +17,7 @@ from app.services.consultation import billing
 from app.services.kundali.service import get_or_create_chart
 from app.services.personas.service import request_fields
 from app.services.rag.embeddings import EmbeddingProvider
-from app.services.wallet.service import get_wallet
+from app.services.wallet.service import InsufficientFunds, get_wallet, post_entry
 
 MAX_MESSAGE_CHARS = 2000
 
@@ -37,7 +37,7 @@ def start(db: Session, user_id: uuid.UUID, astrologer_slug: str, birth_profile_i
     w = get_wallet(db, user_id)
     db.refresh(w)
     need = get_settings().min_start_seconds
-    if billing.coverage_seconds(w, a.price_per_minute_paise) < need:
+    if w.tokens < get_settings().tokens_per_reply and billing.coverage_seconds(w, a.price_per_minute_paise) < need:
         raise HTTPException(402, "Insufficient balance. Please recharge your wallet to start a consultation.")
     c = Consultation(user_id=user_id, astrologer_id=a.id, birth_profile_id=p.id,
                      rate_paise_per_min=a.price_per_minute_paise, last_activity_at=now)
@@ -94,6 +94,17 @@ def run_turn(db: Session, llm: GeminiClient, embedder: EmbeddingProvider | None,
             yield {"type": "turn_done", "status": reply.status if reply else "pending", "duplicate": True,
                    **_state(snap)}
             return
+    # Tokens pay for replies only once the free minute / wallet balance can no longer cover a chat.
+    w = get_wallet(db, user_id)
+    db.refresh(w)
+    cfg = get_settings()
+    covered = billing.coverage_seconds(w, c.rate_paise_per_min) >= cfg.min_start_seconds  # free minute / money
+    use_tokens = (c.billing_started_at is None and cfg.tokens_per_reply > 0 and w.tokens >= cfg.tokens_per_reply
+                  and not covered)  # the free minute (and any paid balance) is spent first; tokens come after
+    if c.billing_started_at is None and not use_tokens and \
+            billing.coverage_seconds(w, c.rate_paise_per_min) < cfg.min_start_seconds:
+        db.rollback()
+        raise HTTPException(402, "Your free tokens are used up. Please recharge your wallet to continue.")
     claimed = db.execute(update(Consultation).where(Consultation.id == c.id, Consultation.turn_pending.is_(False),
                                                     Consultation.status == "active")
                          .values(turn_pending=True, turn_pending_since=now, last_activity_at=now)).rowcount
@@ -140,8 +151,16 @@ def run_turn(db: Session, llm: GeminiClient, embedder: EmbeddingProvider | None,
                                                            "sources": result.sources, "billable": result.billable}))
             c.ai_cost_usd = float(c.ai_cost_usd or 0) + result.cost_usd
         c.turn_pending, c.turn_pending_since, c.last_activity_at = False, None, done_at
-        if ok and c.billing_started_at is None:
-            c.billing_started_at = done_at  # first delivered reply starts billing
+        paid_by_tokens = False
+        if ok and use_tokens:
+            try:
+                post_entry(db, get_wallet(db, user_id).id, "token_use", 0, f"c:{c.id}:tok:{seq}",
+                           tokens_delta=-cfg.tokens_per_reply, consultation_id=c.id)
+                paid_by_tokens = True
+            except InsufficientFunds:
+                pass  # lost a race with another spend: fall through to normal billing
+        if ok and c.billing_started_at is None and not paid_by_tokens:
+            c.billing_started_at = done_at  # first delivered reply (not paid by tokens) starts billing
         if c.billing_started_at is not None and c.status == "active":
             c.clock_running_since = done_at
         db.commit()
@@ -156,7 +175,7 @@ def run_turn(db: Session, llm: GeminiClient, embedder: EmbeddingProvider | None,
 
 def _state(s: billing.Snapshot) -> dict:
     return {"seconds_left": s.seconds_left, "charged_paise": s.charged_paise, "balance_paise": s.balance_paise,
-            "free_seconds": s.free_seconds}
+            "free_seconds": s.free_seconds, "tokens": s.tokens}
 
 
 def end_consultation(db: Session, llm: GeminiClient | None, user_id: uuid.UUID, consultation_id: uuid.UUID,

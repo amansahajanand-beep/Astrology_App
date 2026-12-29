@@ -7,6 +7,7 @@ Erasure policy (needs legal review before launch):
   from identity, because tax / payment-audit retention duties generally apply.
 - Deletion is refused while a consultation is active or real money remains in the wallet.
 """
+import hmac
 import secrets
 import uuid
 from datetime import UTC, datetime
@@ -19,7 +20,7 @@ from app.core import security
 from app.core.config import get_settings
 from app.models import (AuditLog, BirthProfile, ChatMessage, ChatSummary, ConsentRecord, Consultation,
                         DashaPeriod, DoshaResult, KundliChart, MessageFlag, OtpVerification, Payment,
-                        Rating, Report, RetrievalLog, User, UserSession, Wallet, WalletTransaction, YogaResult)
+                        Rating, Report, RetrievalLog, User, UserDevice, UserSession, Wallet, WalletTransaction, YogaResult)
 
 PURPOSES = ("terms", "privacy", "ai_disclosure", "birth_data", "marketing")
 REQUIRED_AT_SIGNUP = ("terms", "privacy", "ai_disclosure")
@@ -94,10 +95,14 @@ def export_user_data(db: Session, user: User) -> dict:
     }
 
 
-def erase_account(db: Session, user: User, password: str, ip: str | None) -> None:
-    if not security.verify_password(password, user.password_hash):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Password is incorrect")
+def erase_account(db: Session, user: User, password: str | None, ip: str | None, device_secret: str | None = None) -> None:
     uid = user.id
+    if device_secret is not None:  # guest account: prove ownership with the secret issued at first registration
+        devices = db.scalars(select(UserDevice).where(UserDevice.user_id == uid)).all()
+        if not any(hmac.compare_digest(d.secret_hash, security.hash_token(device_secret)) for d in devices):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Device credentials are incorrect")
+    elif not password or not security.verify_password(password, user.password_hash):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Password is incorrect")
     if user.role != "user":
         raise HTTPException(status.HTTP_409_CONFLICT, "Staff accounts must be demoted by an administrator first")
     if db.scalar(select(Consultation.id).where(Consultation.user_id == uid, Consultation.status == "active")):
@@ -132,6 +137,7 @@ def erase_account(db: Session, user: User, password: str, ip: str | None) -> Non
             birth_datetime_utc=datetime(1900, 1, 1, tzinfo=UTC), is_default=False, deleted_at=now))
     # 3. credentials and identity
     db.execute(delete(UserSession).where(UserSession.user_id == uid))
+    db.execute(delete(UserDevice).where(UserDevice.user_id == uid))
     db.execute(delete(OtpVerification).where(OtpVerification.user_id == uid))
     user.email = None
     user.phone = None

@@ -15,6 +15,12 @@ _HARM = re.compile(r"\b(stop (?:taking )?(?:your )?(?:medication|medicine|treatm
 _CITE = re.compile(r"\[?\bK(\d+)\b\]?")
 
 
+def _shown(chart: dict):
+    """Only the charts the model is actually shown (D1/D9/D10). Other vargas exist but are never in the facts, so they
+    must not widen what counts as a supported placement."""
+    return [v for k, v in chart["divisional"].items() if k in ("D1", "D9", "D10")]
+
+
 def validate_response(text: str, chart: dict, *, excerpts_provided: int = 0) -> list[str]:
     v: list[str] = []
     if not text.strip():
@@ -29,9 +35,9 @@ def validate_response(text: str, chart: dict, *, excerpts_provided: int = 0) -> 
         if not _NEG.search(text[max(0, m.start() - 40):m.start()]):
             v.append(f"guarantees an outcome ('{m.group(0)}')")
             break
-    allowed_sign = {p: {d["sign"]} | {vg["planets"][p]["sign"] for vg in chart["divisional"].values()}
+    allowed_sign = {p: {d["sign"]} | {vg["planets"][p]["sign"] for vg in _shown(chart)}
                     for p, d in chart["planets"].items()}
-    allowed_house = {p: {d["house"]} | {vg["planets"][p]["house"] for vg in chart["divisional"].values()}
+    allowed_house = {p: {d["house"]} | {vg["planets"][p]["house"] for vg in _shown(chart)}
                      for p, d in chart["planets"].items()}
     for m in _PLACE.finditer(text):
         p, s = m.group(1).title(), m.group(2).title()
@@ -41,7 +47,7 @@ def validate_response(text: str, chart: dict, *, excerpts_provided: int = 0) -> 
         p, h = m.group(1).title(), int(m.group(2))
         if h not in allowed_house[p]:
             v.append(f"unsupported placement: {p} in house {h}")
-    allowed_asc = {chart["ascendant"]["sign"]} | {vg["ascendant"]["sign"] for vg in chart["divisional"].values()}
+    allowed_asc = {chart["ascendant"]["sign"]} | {vg["ascendant"]["sign"] for vg in _shown(chart)}
     for m in _ASC.finditer(text):
         if m.group(1).title() not in allowed_asc:
             v.append(f"unsupported ascendant: {m.group(1).title()}")

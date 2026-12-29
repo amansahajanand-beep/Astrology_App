@@ -87,7 +87,8 @@ def get_analysis(db: Session, chart_row) -> dict:
         except Exception:  # concurrent first request already stored it
             db.rollback()
         return res
-    row = lambda r, kind: {"name": r.name, "kind": kind, "present": r.present, "rule": r.rule, "details": r.details, "note": r.note}
+    row = lambda r, kind: {"name": r.name, "kind": kind, "present": r.present, "rule": r.rule, "details": r.details, "note": r.note,
+                         "meaning": yogas.MEANINGS.get(r.name)}
     return {"rule_version": yogas.RULE_VERSION, "yogas": [row(r, "yoga") for r in existing_y],
             "doshas": [row(r, "dosha") for r in existing_d]}
 

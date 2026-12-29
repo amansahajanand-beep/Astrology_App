@@ -29,6 +29,22 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
 
+class UserDevice(Base):
+    """A mobile install acting as an account (guest identity). The server issues a random secret on first
+    registration and stores only its hash; the app keeps it in the Keystore. A bare device id is NOT enough to log in,
+    because ids leak (logs, backups, rooted devices) and an account holds money."""
+    __tablename__ = "user_devices"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    device_id: Mapped[str] = mapped_column(String(128), unique=True)
+    secret_hash: Mapped[str] = mapped_column(String(64))
+    platform: Mapped[str] = mapped_column(String(20), default="android")
+    app_version: Mapped[str | None] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class UserSession(Base):
     """One row per refresh token (rotated on every refresh)."""
     __tablename__ = "user_sessions"

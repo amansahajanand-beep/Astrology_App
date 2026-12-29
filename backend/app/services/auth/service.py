@@ -1,16 +1,18 @@
+import logging
+import hmac
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import security
 from app.core.config import get_settings
-from app.models import OtpVerification, User, UserSession
-from app.schemas.auth import PHONE_RE, RegisterIn, TokenOut
+from app.models import OtpVerification, User, UserDevice, UserSession
+from app.schemas.auth import PHONE_RE, DeviceAuthIn, DeviceAuthOut, RegisterIn, TokenOut
 from app.services.notifications import send_otp
 from app.services.wallet.service import get_wallet
 
@@ -80,6 +82,92 @@ def register(db: Session, data: RegisterIn) -> User:
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email or phone already exists")
     get_wallet(db, user.id)  # creates the wallet and grants the one-time free trial
     return user
+
+
+def _secret_matches(dev: UserDevice, secret: str | None) -> bool:
+    return bool(secret) and hmac.compare_digest(dev.secret_hash, security.hash_token(secret))
+
+
+def user_from_device(db: Session, device_id: str | None, device_secret: str | None) -> User | None:
+    """Resolve the account behind a mobile device's id + secret (no tokens). None if anything does not match."""
+    if not device_id or not device_secret:
+        return None
+    dev = db.scalar(select(UserDevice).where(UserDevice.device_id == device_id))
+    if not dev or not _secret_matches(dev, device_secret):
+        return None
+    user = db.get(User, dev.user_id)
+    return user if user and user.is_active else None
+
+
+def device_auth(db: Session, data: DeviceAuthIn, user_agent: str | None, ip: str | None) -> tuple[DeviceAuthOut, User]:
+    """Guest identity for mobile apps. Returns (tokens, user); the caller records consents when the user is new."""
+    dev = db.scalar(select(UserDevice).where(UserDevice.device_id == data.device_id))
+    if dev:
+        if not data.device_secret:
+            if get_settings().device_allow_reclaim:
+                # Reinstall / cleared data: the secret is gone but the device id survived. Re-claim the account by issuing
+                # a NEW secret (the old one stops working). Anyone who knows the device id could do the same, so keep the
+                # id private and consider Play Integrity before enabling this for real money.
+                user = db.get(User, dev.user_id)
+                if not user or not user.is_active:
+                    raise _unauthorized()
+                new_secret = secrets.token_urlsafe(32)
+                dev.secret_hash = security.hash_token(new_secret)
+                dev.last_seen_at = _now()
+                dev.app_version = data.app_version or dev.app_version
+                logging.getLogger("auth").warning("device %s...%s re-claimed with a new secret", data.device_id[:6],
+                                                  data.device_id[-4:])
+                t = issue_tokens(db, user, user_agent, ip)  # commits
+                return DeviceAuthOut(**t.model_dump(), user_id=user.id, is_new=False, device_secret=new_secret), user
+            logging.getLogger("auth").warning("device %s...%s is registered but the app sent no device_secret",
+                                              data.device_id[:6], data.device_id[-4:])
+            raise _unauthorized("device_secret_required")  # this device already has an account; its secret is needed
+        if not _secret_matches(dev, data.device_secret):
+            logging.getLogger("auth").warning("device %s...%s sent a device_secret that does not match",
+                                              data.device_id[:6], data.device_id[-4:])
+            raise _unauthorized("Invalid device credentials")
+        user = db.get(User, dev.user_id)
+        if not user or not user.is_active:
+            raise _unauthorized()
+        dev.last_seen_at = _now()
+        dev.app_version = data.app_version or dev.app_version
+        t = issue_tokens(db, user, user_agent, ip)  # commits
+        return DeviceAuthOut(**t.model_dump(), user_id=user.id, is_new=False), user
+    if not (data.accepted_terms and data.accepted_ai_disclosure):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "You must accept the terms/privacy policy and the AI disclosure")
+    referrer_id = None
+    if data.referral_code:
+        ref = db.scalar(select(User).where(User.referral_code == data.referral_code.upper()))
+        if not ref:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Invalid referral code")
+        referrer_id = ref.id
+    secret = secrets.token_urlsafe(32)
+    user = User(full_name=(data.full_name or "").strip() or "Guest",
+                password_hash=security.hash_password(secrets.token_urlsafe(32)),  # unusable: guests have no password
+                referral_code=security.new_referral_code(), referred_by_id=referrer_id)
+    db.add(user)
+    db.flush()
+    db.add(UserDevice(user_id=user.id, device_id=data.device_id, secret_hash=security.hash_token(secret),
+                      platform=data.platform, app_version=data.app_version, last_seen_at=_now()))
+    try:
+        db.commit()
+    except IntegrityError:  # two first-launch requests raced; the other one created it
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "This device is already registered; retry with its secret")
+    cfg = get_settings()
+    try:
+        get_wallet(db, user.id, trial_seconds=cfg.device_free_trial_seconds,
+                   welcome_tokens=cfg.device_free_tokens)  # Android welcome credit
+    except Exception:
+        # Never leave a half-created account behind: its secret was never returned, so the device could not retry.
+        db.rollback()
+        db.execute(delete(UserDevice).where(UserDevice.user_id == user.id))
+        db.execute(delete(User).where(User.id == user.id))
+        db.commit()
+        raise
+    t = issue_tokens(db, user, user_agent, ip)
+    return DeviceAuthOut(**t.model_dump(), user_id=user.id, is_new=True, device_secret=secret), user
 
 
 def authenticate(db: Session, identifier: str, password: str) -> User:

@@ -53,6 +53,25 @@ class TokenOut(BaseModel):
     expires_in: int
 
 
+class DeviceAuthIn(BaseModel):
+    """Mobile guest identity. First call: omit device_secret (and accept the terms) to create the account.
+    Later calls: send the device_secret the server returned the first time."""
+    device_id: str = Field(min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:\-]+$")
+    device_secret: str | None = Field(default=None, min_length=20, max_length=128)
+    full_name: str | None = Field(default=None, max_length=120)
+    referral_code: str | None = Field(default=None, max_length=12)
+    platform: str = Field(default="android", max_length=20)
+    app_version: str | None = Field(default=None, max_length=20)
+    accepted_terms: bool = False
+    accepted_ai_disclosure: bool = False
+
+
+class DeviceAuthOut(TokenOut):
+    user_id: uuid.UUID
+    is_new: bool
+    device_secret: str | None = None  # returned ONCE, on first registration: the app must store it securely
+
+
 class OtpSendIn(BaseModel):
     channel: Literal["email", "sms"]
 

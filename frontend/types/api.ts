@@ -20,11 +20,18 @@ export interface PlanetPos {
   nakshatra: { name: string; pada: number; lord: string }; retrograde: boolean; dignity: string | null;
 }
 export interface Vargas { ascendant: { sign: string; sign_index: number }; planets: Record<string, { sign: string; sign_index: number; house: number }> }
+export interface Ashtakavarga {
+  signs: string[]; lagna_sign_index: number;
+  bav: Record<string, number[]>; sav: number[]; bav_totals: Record<string, number>; sav_total: number;
+  bav_by_house: Record<string, number[]>; sav_by_house: number[];
+  prastara: Record<string, Record<string, number[]>>;
+}
 export interface KundaliChartData {
   ascendant: { sign: string; sign_index: number; degree_in_sign: number; nakshatra: { name: string; pada: number } };
   planets: Record<string, PlanetPos>;
   houses: { house: number; sign: string; lord: string; occupants: string[] }[];
-  divisional: Record<"D1" | "D9" | "D10", Vargas>;
+  divisional: Record<"D1" | "D9" | "D10", Vargas> & Record<string, Vargas>;
+  ashtakavarga?: Ashtakavarga;
   ayanamsha_deg: number;
 }
 export interface Kundali { chart_id: string; warnings: string[]; chart: KundaliChartData }
@@ -74,7 +81,7 @@ export interface DailyHoroscope {
   dasha: { level: number; lords: string[]; start: string; end: string }[]; disclaimer: string;
 }
 export interface Koota { name: string; max: number; score: number; detail: string; note: string | null }
-export interface Finding { name: string; kind: string; present: boolean; rule: string; details: Record<string, unknown>; note: string | null }
+export interface Finding { name: string; kind: string; present: boolean; rule: string; details: Record<string, unknown>; note: string | null; meaning?: string | null }
 export interface MatchResult {
   table_variant: string; total: number; max: number; band: string; kootas: Koota[];
   groom_moon: { sign: string; nakshatra: string; pada: number }; bride_moon: { sign: string; nakshatra: string; pada: number };

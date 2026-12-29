@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     escalation_score_threshold: int = 4
 
     free_trial_seconds: int = 60
+    device_free_trial_seconds: int = 60  # free seconds for new Android (device) accounts
+    device_allow_reclaim: bool = False  # reinstall recovery: a known device id with no secret gets a NEW secret (see docs)
+    device_free_tokens: int = 10  # welcome tokens for new Android (device) accounts
+    tokens_per_reply: int = 10  # tokens spent per delivered AI reply
     low_balance_warn_seconds: int = 120
     idle_timeout_seconds: int = 300
     min_start_seconds: int = 60
@@ -38,6 +42,16 @@ class Settings(BaseSettings):
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
+    # Google Play in-app purchases (Android token packs)
+    google_play_package_name: str = ""
+    play_verify_mode: str = "google"  # "google" (verify with Google, safe) | "trust" (credit on the app's word: TESTING ONLY)
+    google_play_service_account_json: str = ""  # path to the JSON file, or the JSON itself
+    # Subscriptions: product id -> tokens for the first period, tokens for each renewal, period length in days.
+    # weekly_plan: 150 coins for the 3-day intro (first period), then 850 coins per week.
+    play_subscriptions: str = ('{"weekly_plan": {"first": 150, "renewal": 850, "days": 7}, '
+                               '"monthly": {"first": 1700, "renewal": 1700, "days": 30}, '
+                               '"yearly": {"first": 4500, "renewal": 4500, "days": 365}}')
+    play_token_packs: str = '{"pack1": 150, "pack2": 500, "pack3": 850, "pack4": 1800, "pack5": 3800}'  # product id -> tokens
     recharge_min_paise: int = 5000
     recharge_max_paise: int = 1_000_000
 

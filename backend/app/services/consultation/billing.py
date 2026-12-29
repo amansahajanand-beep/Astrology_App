@@ -51,6 +51,7 @@ class Snapshot:
     free_seconds: int
     exhausted: bool
     low_balance: bool  # True only the first time the warning threshold is crossed
+    tokens: int = 0
 
 
 def lock(db: Session, consultation_id: uuid.UUID) -> Consultation:
@@ -104,7 +105,7 @@ def settle(db: Session, c: Consultation, now: datetime | None = None) -> Snapsho
     if warn:
         c.warned_low_balance = True
     return Snapshot(left, c.charged_paise, c.free_seconds_used, c.paid_seconds, w.balance_paise, w.free_seconds,
-                    exhausted, warn)
+                    exhausted, warn, w.tokens)
 
 
 def end(db: Session, c: Consultation, reason: str, now: datetime | None = None) -> Consultation:
@@ -146,7 +147,7 @@ def refresh_state(db: Session, consultation_id: uuid.UUID, now: datetime | None 
 def _snapshot(db: Session, c: Consultation) -> Snapshot:
     w = get_wallet(db, c.user_id)
     return Snapshot(max(0, coverage_seconds(w, c.rate_paise_per_min)), c.charged_paise, c.free_seconds_used,
-                    c.paid_seconds, w.balance_paise, w.free_seconds, False, False)
+                    c.paid_seconds, w.balance_paise, w.free_seconds, False, False, w.tokens)
 
 
 def sweep(db: Session, now: datetime | None = None) -> dict:

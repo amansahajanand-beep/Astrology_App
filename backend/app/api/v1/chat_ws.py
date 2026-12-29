@@ -1,5 +1,6 @@
 """Real-time chat. Protocol (JSON text frames):
-  client -> {"type":"auth","token":<access JWT>}                 (first frame)
+  client -> {"type":"auth","token":<access JWT>}                 (first frame, web)
+         or {"type":"auth","device_id":...,"device_secret":...}  (first frame, mobile: no tokens)
   client -> {"type":"message","text":..., "client_msg_id":...}
   client -> {"type":"end"}
   server -> {"type":"ready", seconds_left, ...} | ack | meta | delta | low_balance | turn_done | tick | ended | error
@@ -24,7 +25,7 @@ router = APIRouter(tags=["chat"])
 
 def _state(s: billing.Snapshot) -> dict:
     return {"seconds_left": s.seconds_left, "charged_paise": s.charged_paise, "balance_paise": s.balance_paise,
-            "free_seconds": s.free_seconds}
+            "free_seconds": s.free_seconds, "tokens": s.tokens}
 
 
 def require_allowed_origin(ws: WebSocket) -> None:
@@ -51,8 +52,14 @@ async def chat_ws(ws: WebSocket, consultation_id: uuid.UUID, db=Depends(get_db),
     # --- authenticate with the first frame (keeps tokens out of URLs and logs)
     try:
         first = await asyncio.wait_for(ws.receive_json(), timeout=10)
-        user_id = uuid.UUID(decode_access_token(first["token"])["sub"]) if first.get("type") == "auth" else None
-        user = await run_in_threadpool(db.get, User, user_id) if user_id else None
+        if first.get("type") != "auth":
+            raise ValueError
+        if first.get("device_id"):  # mobile: {"type":"auth","device_id":...,"device_secret":...}
+            from app.services.auth.service import user_from_device
+            user = await run_in_threadpool(user_from_device, db, first.get("device_id"), first.get("device_secret"))
+        else:                       # web: {"type":"auth","token":<access JWT>}
+            user_id = uuid.UUID(decode_access_token(first["token"])["sub"])
+            user = await run_in_threadpool(db.get, User, user_id)
         if not user or not user.is_active:
             raise ValueError
         await run_in_threadpool(chat.owned, db, user.id, consultation_id)

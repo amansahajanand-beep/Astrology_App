@@ -379,7 +379,7 @@ def test_rest_flow_end_to_end(world):
     c_, h = world.client, world.h
     app.dependency_overrides[get_llm] = lambda: FakeLLM([GOOD, "Final summary text."])
     me = c_.get("/api/v1/wallet", headers=h).json()
-    assert me == {"balance_paise": 0, "balance_inr": 0, "free_seconds": 60}
+    assert me == {"balance_paise": 0, "balance_inr": 0, "free_seconds": 60, "tokens": 0, "tokens_per_reply": 10}
     cons = c_.post("/api/v1/consultations", headers=h, json={"astrologer_slug": "acharya-rahul", "birth_profile_id": str(world.pid)})
     assert cons.status_code == 201 and cons.json()["seconds_left"] == 60 and cons.json()["astrologer"]["is_ai"]
     cid = cons.json()["id"]
@@ -451,3 +451,192 @@ def test_websocket_chat(world):
         with world.client.websocket_connect(f"/api/v1/chat/ws/{cons['id']}") as ws2:
             ws2.send_json({"type": "auth", "token": "junk"})
             ws2.receive_json()
+
+
+def test_websocket_chat_with_device_credentials_and_no_token(world):
+    """Mobile apps authenticate the socket with device_id + device_secret, not a JWT."""
+    from app.core import security
+    from app.core.database import get_session_factory
+    from app.main import app
+    from app.models import UserDevice
+    from app.services.ai.factory import get_llm
+    app.dependency_overrides[get_llm] = lambda: FakeLLM([GOOD, "Final summary."])
+    app.dependency_overrides[get_session_factory] = lambda: world.client.Session
+    world.db.add(UserDevice(user_id=world.uid, device_id="android-ws-device1", secret_hash=security.hash_token("s" * 43)))
+    world.db.commit()
+    cons = world.client.post("/api/v1/consultations", headers=world.h,
+                             json={"astrologer_slug": "acharya-rahul", "birth_profile_id": str(world.pid)}).json()
+    url = f"/api/v1/chat/ws/{cons['id']}"
+    with world.client.websocket_connect(url) as ws:
+        ws.send_json({"type": "auth", "device_id": "android-ws-device1", "device_secret": "s" * 43})
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "end"})
+    with world.client.websocket_connect(url) as ws:   # wrong secret is refused
+        ws.send_json({"type": "auth", "device_id": "android-ws-device1", "device_secret": "x" * 43})
+        try:
+            ws.receive_json()
+            raise AssertionError("socket should have been closed")
+        except Exception as e:  # noqa: BLE001
+            assert getattr(e, "code", None) == 4401
+
+
+def test_welcome_tokens_pay_first_replies_then_billing_takes_over(world):
+    w = world.db.scalar(select(Wallet).where(Wallet.user_id == world.uid))
+    drain_free(world)
+    w = world.db.scalar(select(Wallet).where(Wallet.user_id == world.uid))
+    w.tokens = 20
+    world.db.commit()
+    clock = Clock()
+    c = chat.start(world.db, world.uid, "acharya-rahul", world.pid, clock())   # tokens alone are enough to start
+    llm = TimedLLM([GOOD, GOOD, GOOD], clock)
+    for q in ("one?", "two?"):
+        ev = turn(world, c, llm, clock, q)
+        assert ev[-1]["type"] == "turn_done" and ev[-1]["billable"]
+        clock.advance(5)
+    world.db.refresh(w)
+    assert w.tokens == 0 and w.balance_paise == 0
+    c = world.db.get(Consultation, c.id); world.db.refresh(c)
+    assert c.billing_started_at is None and c.charged_paise == 0     # no per-minute billing for token replies
+    assert [t.tokens_delta for t in ledger(world, "token_use")] == [-10, -10]
+    with pytest.raises(HTTPException) as e:                          # out of tokens and no money: stop with 402
+        turn(world, c, llm, clock, "three?")
+    assert e.value.status_code == 402
+
+
+class FakePlay:
+    def __init__(self, state=0):
+        self.state, self.consumed = state, []
+
+    def get(self, product_id, token):
+        return {"purchaseState": self.state, "consumptionState": 0, "orderId": "GPA.1234"}
+
+    def consume(self, product_id, token):
+        self.consumed.append(token)
+
+
+def test_google_play_purchase_credits_tokens_once(world):
+    from app.main import app
+    from app.services.payments import play
+    fake = FakePlay()
+    app.dependency_overrides[play.get_play_verifier] = lambda: fake
+    try:
+        c_, h = world.client, world.h
+        assert {"product_id": "pack1", "tokens": 150} in c_.get("/api/v1/payments/play/packs", headers=h).json()
+        body = {"product_id": "pack1", "purchase_token": "tok-abcdefghij-1"}
+        r = c_.post("/api/v1/payments/play/verify", headers=h, json=body)
+        assert r.status_code == 200 and r.json()["status"] == "credited" and r.json()["tokens"] == 150, r.text
+        r2 = c_.post("/api/v1/payments/play/verify", headers=h, json=body)       # retry: no double credit
+        assert r2.json()["status"] == "already_credited" and r2.json()["tokens"] == 150
+        assert c_.get("/api/v1/wallet", headers=h).json()["tokens"] == 150
+        assert c_.post("/api/v1/payments/play/verify", headers=h,
+                       json={"product_id": "nope", "purchase_token": "tok-abcdefghij-2"}).status_code == 404
+        fake.state = 1
+        assert c_.post("/api/v1/payments/play/verify", headers=h,
+                       json={"product_id": "pack1", "purchase_token": "tok-abcdefghij-3"}).status_code == 402
+        assert wallet and len(ledger(world, "token_purchase")) == 1
+    finally:
+        app.dependency_overrides.pop(play.get_play_verifier, None)
+
+
+def test_free_minute_is_spent_before_tokens(world):
+    w = world.db.scalar(select(Wallet).where(Wallet.user_id == world.uid))
+    w.tokens = 10
+    world.db.commit()                                   # free_seconds is 60 from the wallet's one-time trial
+    clock = Clock()
+    c = chat.start(world.db, world.uid, "acharya-rahul", world.pid, clock())
+    turn(world, c, TimedLLM([GOOD], clock), clock)
+    world.db.refresh(w)
+    c = world.db.get(Consultation, c.id); world.db.refresh(c)
+    assert w.tokens == 10 and c.billing_started_at is not None   # the free minute is running, tokens untouched
+    clock.advance(60)
+    c, _ = billing.refresh_state(world.db, c.id, clock())
+    assert c.status == "ended" and c.end_reason == "low_balance"
+    c2 = chat.start(world.db, world.uid, "acharya-rahul", world.pid, clock())  # free minute gone: tokens now pay
+    turn(world, c2, TimedLLM([GOOD], clock), clock)
+    world.db.refresh(w)
+    assert w.tokens == 0
+
+
+def test_trust_mode_credits_without_google_and_default_is_safe(world):
+    from app.core.config import get_settings
+    s = get_settings()
+    assert s.play_verify_mode in ("google", "trust")
+    old = s.play_verify_mode
+    s.play_verify_mode = "trust"
+    try:
+        body = {"product_id": "pack2", "purchase_token": "trust-token-0000001"}
+        r = world.client.post("/api/v1/payments/play/verify", headers=world.h, json=body)
+        assert r.status_code == 200 and r.json()["tokens_added"] == 500, r.text
+        assert world.client.post("/api/v1/payments/play/verify", headers=world.h, json=body).json()["status"] == "already_credited"
+        r = world.client.post("/api/v1/payments/play/verify", headers=world.h,
+                              json={"product_id": "pack1", "purchase_token": "trust-token-0000002", "tokens": 150})
+        assert r.json()["tokens_added"] == 150, r.text      # the app's new plan amount is honoured in trust mode
+        s.play_verify_mode = "google"
+        from app.main import app
+        from app.services.payments import play
+        app.dependency_overrides[play.get_play_verifier] = lambda: FakePlay()
+        r = world.client.post("/api/v1/payments/play/verify", headers=world.h,
+                              json={"product_id": "pack1", "purchase_token": "trust-token-0000003", "tokens": 9999})
+        app.dependency_overrides.pop(play.get_play_verifier, None)
+        assert r.json()["tokens_added"] == 150, r.text      # verified mode never trusts an app-supplied amount
+    finally:
+        s.play_verify_mode = old
+
+
+def test_subscription_weekly_intro_then_renewal_tokens(world):
+    from datetime import timedelta as td
+    from app.core.config import get_settings
+    from app.main import app
+    from app.models import Subscription
+    from app.services.payments import play
+    s = get_settings()
+    old = s.play_verify_mode
+    s.play_verify_mode = "trust"
+    app.dependency_overrides.pop(play.get_play_verifier, None)
+    try:
+        c_, h = world.client, world.h
+        plans = {p["product_id"]: p for p in c_.get("/api/v1/payments/play/subscriptions", headers=h).json()}
+        assert plans["weekly_plan"]["first_period_tokens"] == 150 and plans["weekly_plan"]["renewal_tokens"] == 850
+        assert c_.post("/api/v1/payments/play/subscription/verify", headers=h,
+                       json={"product_id": "nope", "purchase_token": "sub-token-000001"}).status_code == 404
+        body = {"product_id": "weekly_plan", "purchase_token": "sub-token-000001", "order_id": "GPA.1111-2222-3333-44444"}
+        r = c_.post("/api/v1/payments/play/subscription/verify", headers=h, json=body)
+        assert r.status_code == 200 and r.json()["tokens_added"] == 150 and r.json()["active"], r.text
+        assert c_.post("/api/v1/payments/play/subscription/verify", headers=h, json=body).json()["status"] == "already_credited"
+        assert c_.post("/api/v1/payments/play/subscriptions/verify", headers=h, json=body).status_code == 200  # plural alias
+        assert c_.get("/api/v1/payments/play/subscription", headers=h).json()["active"] is True
+        body2 = {**body, "order_id": "GPA.1111-2222-3333-44444..0"}            # next period: a renewal order
+        r2 = c_.post("/api/v1/payments/play/subscription/verify", headers=h, json=body2)
+        assert r2.json()["tokens_added"] == 850 and r2.json()["tokens"] == 1000, r2.text
+        assert world.client.get("/api/v1/wallet", headers=h).json()["tokens"] == 1000
+        assert len(ledger(world, "subscription_credit")) == 2
+    finally:
+        s.play_verify_mode = old
+
+
+def test_subscription_is_acknowledged_with_google_after_crediting(world):
+    from app.main import app
+    from app.services.payments import play
+
+    class FakeSubPlay:
+        def __init__(self):
+            self.acked = []
+
+        def get_subscription(self, token):
+            return {"subscriptionState": "SUBSCRIPTION_STATE_ACTIVE", "latestOrderId": "GPA.9999-8888-7777-66666",
+                    "acknowledgementState": "ACKNOWLEDGEMENT_STATE_PENDING",
+                    "lineItems": [{"productId": "monthly", "expiryTime": "2099-01-01T00:00:00Z",
+                                   "autoRenewingPlan": {"autoRenewEnabled": True}}]}
+
+        def acknowledge_subscription(self, product_id, token):
+            self.acked.append((product_id, token))
+
+    fake = FakeSubPlay()
+    app.dependency_overrides[play.get_play_verifier] = lambda: fake
+    try:
+        r = world.client.post("/api/v1/payments/play/subscriptions/verify", headers=world.h,
+                              json={"product_id": "monthly", "purchase_token": "sub-token-ack-0001"})
+        assert r.status_code == 200 and r.json()["tokens_added"] == 1700, r.text
+        assert fake.acked == [("monthly", "sub-token-ack-0001")]
+    finally:
+        app.dependency_overrides.pop(play.get_play_verifier, None)

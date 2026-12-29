@@ -21,6 +21,18 @@ def _rate_limits_off():
     s.rate_limit_enabled = old
 
 
+@pytest.fixture(autouse=True)
+def _fixed_free_trial():
+    """Billing tests are written against a 60s trial; the production default is set in config/.env."""
+    from app.core.config import get_settings
+    s = get_settings()
+    old, old_reclaim = s.free_trial_seconds, s.device_allow_reclaim
+    s.free_trial_seconds = 60
+    s.device_allow_reclaim = False  # tests assert the strict default; the reclaim test turns it on explicitly
+    yield
+    s.free_trial_seconds, s.device_allow_reclaim = old, old_reclaim
+
+
 @pytest.fixture
 def client(monkeypatch):
     """App wired to a throwaway in-memory SQLite DB; OTP codes captured in client.otps."""

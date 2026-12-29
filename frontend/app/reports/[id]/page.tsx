@@ -18,7 +18,7 @@ function Findings({ items, title }: { items: Finding[]; title: string }) {
       <h3 className="mb-2 font-semibold">{title}</h3>
       <ul className="space-y-3 text-sm">{items.map((f) => (
         <li key={f.name}><p><strong>{f.name}</strong> - <span className={f.present ? "text-indigo-700" : "text-gray-500"}>{f.present ? "indicated" : "not indicated"}</span></p>
-          <p className="text-xs text-gray-500">Rule: {f.rule}</p>{f.note && <p className="text-xs text-gray-500">{f.note}</p>}</li>))}</ul>
+          {f.present && f.meaning && <p className="text-xs text-gray-700">{f.meaning}</p>}<p className="text-xs text-gray-500">Rule: {f.rule}</p>{f.note && <p className="text-xs text-gray-500">{f.note}</p>}</li>))}</ul>
     </Card>
   );
 }

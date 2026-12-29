@@ -69,7 +69,7 @@ def test_houses_whole_sign_and_consistency():
     for name, p in c["planets"].items():
         assert p["house"] == (p["sign_index"] - lag) % 12 + 1
     assert sorted(sum((h["occupants"] for h in c["houses"]), [])) == sorted(C.PLANETS)
-    assert set(c["divisional"]) == {"D1", "D9", "D10"}
+    assert set(c["divisional"]) == {f"D{n}" for n in (1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60)}
     assert c["divisional"]["D1"]["ascendant"]["sign_index"] == lag
 
 
@@ -114,3 +114,37 @@ def test_naive_datetime_is_treated_as_utc_not_local_time():
     assert a["ascendant"]["sign"] == "Cancer" and a["planets"]["Sun"]["house"] == 11
     assert compute_dasha(a["planets"]["Moon"]["longitude"], naive)[0]["start"] == \
         compute_dasha(a["planets"]["Moon"]["longitude"], aware)[0]["start"]
+
+
+def test_hora_d2_is_always_leo_or_cancer_by_parashari_rule():
+    from app.services.astrology.engine import hora_sign
+    LEO, CANCER = 4, 3
+    assert hora_sign(5) == LEO and hora_sign(20) == CANCER      # Aries (odd sign): Sun then Moon
+    assert hora_sign(35) == CANCER and hora_sign(50) == LEO     # Taurus (even sign): Moon then Sun
+    assert {hora_sign(x / 2) for x in range(720)} == {LEO, CANCER}
+
+
+def test_further_vargas_follow_the_parashari_rules():
+    from app.services.astrology import engine as E
+    assert [E.drekkana_sign(x) for x in (5, 15, 25)] == [0, 4, 8]            # D3: self, 5th, 9th
+    assert E.chaturthamsa_sign(8) == 3 and E.chaturthamsa_sign(29) == 9       # D4: 1st, 4th, 7th, 10th
+    assert E.saptamsa_sign(0) == 0 and E.saptamsa_sign(30) == 7               # D7: odd from self, even from the 7th
+    assert E.dwadasamsa_sign(0) == 0 and E.dwadasamsa_sign(2.6) == 1 and E.dwadasamsa_sign(29.9) == 11
+    assert [E.trimsamsa_sign(x) for x in (3, 7, 15, 20, 28)] == [0, 10, 8, 2, 6]                    # odd sign: Mars..Venus
+    assert [E.trimsamsa_sign(30 + x) for x in (2, 8, 15, 22, 27)] == [1, 5, 11, 9, 7]               # even sign: Venus..Mars
+    assert E.shashtyamsa_sign(0.2) == 0 and E.shashtyamsa_sign(0.6) == 1 and E.shashtyamsa_sign(29.9) == 11
+    for lon in (0.0, 11.3, 29.99, 100.5, 359.99):                                                    # always a valid sign
+        for v in E._VARGA_FUNCS:
+            assert 0 <= E.varga_sign(lon, v) < 12
+
+
+def test_ashtakavarga_totals_are_the_classical_numbers():
+    from app.services.astrology.ashtakavarga import EXPECTED_TOTALS
+    c = compute_chart(J2000, 28.6139, 77.2090)
+    a = c["ashtakavarga"]
+    assert a["bav_totals"] == EXPECTED_TOTALS and a["sav_total"] == 337 == sum(a["sav"])
+    assert all(0 <= x <= 8 for row in a["bav"].values() for x in row)
+    assert all(sum(a["bav"][p][s] for p in a["bav"]) == a["sav"][s] for s in range(12))
+    lag = a["lagna_sign_index"]
+    assert a["sav_by_house"] == [a["sav"][(lag + h) % 12] for h in range(12)]
+    assert set(a["prastara"]["Sun"]) == {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Lagna"}

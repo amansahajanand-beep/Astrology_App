@@ -7,6 +7,7 @@ from app.core.ratelimit import limit
 from app.models import User
 from app.schemas.auth import (LoginIn, MessageOut, OtpSendIn, OtpVerifyIn, PasswordResetConfirmIn,
                               PasswordResetRequestIn, RefreshIn, RegisterIn, TokenOut)
+from app.schemas.auth import DeviceAuthIn, DeviceAuthOut
 from app.services.auth import service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -25,6 +26,23 @@ def register(data: RegisterIn, request: Request, db: Session = Depends(get_db)):
         privacy.record_consent(db, user.id, purpose, True, ip)
     db.commit()
     return service.issue_tokens(db, user, *_client(request))
+
+
+@router.post("/device", dependencies=[Depends(limit("device", 60, 3600))], response_model=DeviceAuthOut)
+def device_login(data: DeviceAuthIn, request: Request, db: Session = Depends(get_db)):
+    """Guest identity for mobile apps (no email/phone/password). New device -> account + free trial + `device_secret`
+    (returned once). Known device -> must send its secret. Returns the same tokens as /auth/login."""
+    if not data.device_secret:  # the app may send its secret in the identity headers instead of the body
+        hs = request.headers.get("x-device-secret")
+        if hs and request.headers.get("x-device-id", data.device_id) == data.device_id:
+            data = data.model_copy(update={"device_secret": hs})
+    out, user = service.device_auth(db, data, *_client(request))
+    if out.is_new:
+        from app.services.privacy import service as privacy
+        for purpose in ("terms", "privacy", "ai_disclosure"):
+            privacy.record_consent(db, user.id, purpose, True, _client(request)[1])
+        db.commit()
+    return out
 
 
 @router.post("/login", dependencies=[Depends(limit("login", 10, 60))], response_model=TokenOut)

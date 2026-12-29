@@ -19,7 +19,8 @@ class ConsentIn(BaseModel):
 
 
 class DeleteIn(BaseModel):
-    password: str = Field(max_length=128)
+    password: str | None = Field(default=None, max_length=128, description="Accounts with a password")
+    device_secret: str | None = Field(default=None, max_length=128, description="Guest (device) accounts: the secret from /auth/device")
     confirm: str = Field(max_length=20, description='Must be the word "DELETE"')
 
 
@@ -52,5 +53,5 @@ def delete_account(data: DeleteIn, request: Request, user: User = Depends(get_cu
                    db: Session = Depends(get_db)):
     if data.confirm != "DELETE":
         return JSONResponse(status_code=422, content={"detail": 'Type DELETE to confirm'})
-    service.erase_account(db, user, data.password, client_ip(request))
+    service.erase_account(db, user, data.password, client_ip(request), data.device_secret)
     return MessageOut(message="Your account has been deleted")

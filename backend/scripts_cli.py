@@ -5,6 +5,10 @@
   python scripts_cli.py reconcile        (daily + after incidents: settles missed payments, checks the ledger)
   python scripts_cli.py sweep            (run every ~30s from cron/systemd: ends idle/exhausted consultations)
   python scripts_cli.py eval-models      (needs GEMINI_API_KEY; compares the default and escalation routes)
+  python scripts_cli.py cleanup-orphan-devices   (removes guest accounts left half-created, with no wallet; add --yes to apply)
+  python scripts_cli.py list-devices   (newest registered devices, to find your phone's id)
+  python scripts_cli.py reset-device <device_id> [--yes]   (testing: forget a device so the app can register it again as a new account)
+  python scripts_cli.py export-openapi [path]   (user-facing API spec for the Android/iOS apps; default ../docs/openapi-mobile.json)
 """
 import sys
 
@@ -67,12 +71,52 @@ def main() -> int:
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "sweep-loop":
         return sweep_loop(int(sys.argv[2]) if len(sys.argv) > 2 else 15)
+    if cmd == "export-openapi":
+        import json
+        from pathlib import Path
+        from app.main import app
+        spec = app.openapi()
+        spec["paths"] = {p: v for p, v in spec["paths"].items() if "/admin/" not in p}  # staff-only routes stay out of the app spec
+        out = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parent.parent / "docs" / "openapi-mobile.json"
+        out.write_text(json.dumps(spec, indent=1), encoding="utf-8")
+        print(f"Wrote {len(spec['paths'])} paths to {out}"); return 0
     with SessionLocal() as db:
         if cmd == "make-admin" and len(sys.argv) == 3:
             u = db.scalar(select(User).where(User.email == sys.argv[2].lower()))
             if not u:
                 print("No such user"); return 1
             u.role = "admin"; db.commit(); print(f"{u.email} is now admin"); return 0
+        if cmd == "cleanup-orphan-devices":
+            from sqlalchemy import delete
+            from app.models import UserDevice, Wallet
+            ids = db.scalars(select(UserDevice.user_id).where(UserDevice.user_id.not_in(select(Wallet.user_id)))).all()
+            print(f"{len(ids)} guest account(s) with a device but no wallet")
+            if ids and "--yes" in sys.argv:
+                db.execute(delete(UserDevice).where(UserDevice.user_id.in_(ids)))
+                db.execute(delete(User).where(User.id.in_(ids)))
+                db.commit(); print("Deleted")
+            elif ids:
+                print("Run again with --yes to delete them")
+            return 0
+        if cmd == "list-devices":
+            from app.models import UserDevice, Wallet
+            for d in db.scalars(select(UserDevice).order_by(UserDevice.created_at.desc()).limit(15)):
+                w = db.scalar(select(Wallet).where(Wallet.user_id == d.user_id))
+                print(f"{d.device_id}  | created {str(d.created_at)[:19]} | last seen {str(d.last_seen_at)[:19]} | tokens {w.tokens if w else '-'}")
+            return 0
+        if cmd == "reset-device" and len(sys.argv) >= 3:
+            from sqlalchemy import delete
+            from app.models import UserDevice, Wallet
+            d = db.scalar(select(UserDevice).where(UserDevice.device_id == sys.argv[2]))
+            if not d:
+                print("No such device id"); return 1
+            w = db.scalar(select(Wallet).where(Wallet.user_id == d.user_id))
+            print(f"device {d.device_id}: registered {d.created_at}, tokens={w.tokens if w else 0}, balance_paise={w.balance_paise if w else 0}")
+            if "--yes" not in sys.argv:
+                print("Run again with --yes to forget this device (its old account and wallet stay in the database, unreachable)"); return 0
+            db.execute(delete(UserDevice).where(UserDevice.id == d.id))
+            db.commit(); print("Done. The app can now register this device again and gets a fresh account.")
+            return 0
         if cmd == "enable-rls":
             # Run after any migration that adds tables (Supabase exposes `public` over REST: no RLS = open to the anon key).
             from sqlalchemy import text

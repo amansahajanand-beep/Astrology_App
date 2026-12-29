@@ -79,7 +79,8 @@ def respond(db: Session, llm: GeminiClient, embedder: EmbeddingProvider | None, 
     decision = routing.choose_tier(req.question, res.intents, esc_route is not None, req.persona_tier, len(req.history))
     res.route_reasons = decision.reasons
 
-    facts = chart_context.build_chart_facts(req.chart, req.birth_utc, res.intents, now, req.time_accuracy)
+    facts = chart_context.build_chart_facts(req.chart, req.birth_utc, res.intents, now, req.time_accuracy,
+                                           req.question)
 
     context_text, used = "", []
     if embedder is not None:
